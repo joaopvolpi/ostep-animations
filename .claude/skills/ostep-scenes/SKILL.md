@@ -37,9 +37,14 @@ the sound off, and the narration should feel like it's describing what the viewe
 3. **Choreograph against narration.** Split the narration into chunks and attach each animation
    to the exact words it lands on. Leave pauses after reveals.
 4. **Track screen state.** Every scene starts from the previous scene's "state at end". Nothing
-   appears or disappears without an animation. Watch clutter: at most ~3 focal elements at once.
-   **Remove before you add:** when a label, caption or title has served its beat, fade it out in the
+   appears or disappears without an animation.   **Remove before you add:** when a label, caption or title has served its beat, fade it out in the
    row where the next text appears, so old text never lingers under new text.
+   **Every element has an exit.** Whenever a row adds something (label, card, arrow, prop, highlight), the same row says when it leaves: `(out: #6)` for a later row in this
+   scene, `(out: S04 #2)` for a later scene, or `(stays → hand-off)` if it carries into "Ends with".
+   The row it leaves in names the exit animation (`FadeOut`, `Transform` into X, `Uncreate`…).
+   Default to short lives: an element leaves once its beat is over, unless a later row in this
+   scene still points at it. "Stays" is only for the persistent props the next scene needs.
+   Every scene lists its elements in an **Element ledger** (see Output).
 5. **Respect the screen zones** (bible §5, "Screen zones"). The top band (y > 2.55) belongs to the
    chrome: section badge, docked crux strip, docked term. Never place scene titles, captions or
    labels there. Never write a term "at the top" over existing content.
@@ -76,12 +81,15 @@ the sound off, and the narration should feel like it's describing what the viewe
    and state: hosts (mode: corner or dialogue, and expression), badge, docked term (normally already faded:
    it lasts 2 s), crux strip,
    and each prop's place. The next scene's "Starts with" is a verbatim copy of it. A scene that
-   deliberately starts from a different screen says so ("cut to empty"). Characters always sit at
+   deliberately starts from a different screen says so ("cut to empty"). "Ends with" must equal
+   exactly the ledger rows marked "stays" plus the chrome (hosts, badge, crux strip). Anything
+   else still on screen is a bug: give it an exit. Characters always sit at
    the library's standard host positions (`host_pair` modes) unless a row says they move.
 9. **Self-check:** sound-off test (does the visual alone teach?), color/prop consistency with the
    bible, characters only in corners/edges and only reacting to beats, no text walls
    (≤ ~25 words on screen), every term's first appearance uses a Term unveil (3–4 key terms) or a
    Term note (the rest).
+   **Ledger check:** every element in the table appears in the ledger with an Out.
 
 ## Output
 
@@ -106,9 +114,18 @@ positions (e.g. "CPU at center-left (-3, 0)", "ready queue along the bottom, y =
 
 | # | Narration (exact words the action lands on) | On screen / animation |
 |---|---|---|
-| 1 | "Imagine you're running…" | `FadeIn` laptop outline at center; Student enters bottom-left (curious). |
-| 2 | "…a browser, a game, music…" | Three app icons pop out of the laptop one by one (`GrowFromCenter`, 0.3 s apart). |
-| 3 | (pause 1 s) | — |
+| 1 | "Imagine you're running…" | `FadeIn` laptop outline at center (stays → hand-off); Student enters bottom-left (curious). |
+| 2 | "…a browser, a game, music…" | Three app icons pop out of the laptop one by one (`GrowFromCenter`, 0.3 s apart) (out: #5). |
+| 3 | "…all at once." | Small label "multitasking" below the laptop (out: #4). |
+| 4 | (pause 1 s) | `FadeOut` "multitasking". |
+| 5 | "But there's only one CPU." | App icons shrink back into the laptop (`FadeOut` + scale 0.3). |
+
+**Element ledger:**
+| Element | In (row) | Out (row / scene) | Exit |
+|---|---|---|---|
+| Laptop outline | #1 | stays → hand-off | — |
+| App icons ×3 | #2 | #5 | `FadeOut` (shrink into laptop) |
+| "multitasking" label | #3 | #4 | `FadeOut` |
 
 **Characters:** who is on screen, expression changes and when.
 **Bridge:** how the first line picks up the previous scene's last line.
