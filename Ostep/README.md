@@ -178,6 +178,9 @@ as described. When a new recurring prop is invented, add it here.
 | **Cache CPU** | `CacheCPU`: a CPU chip with a small cache strip under it. | Caches, coherence and affinity (10); later TLBs. |
 | **Eye** | `EyeIcon` with a moving pupil. | Watching or snooping, and "the program doesn't notice" (10–15). |
 | **Metric readout** | `MetricReadout`: the average formula written term by term, with the final value boxed green or red. | Every scheduling metric (turnaround, response). |
+| **Address space (AS16)** | `address_space_16kb()`: code / heap / hatched free (not-to-scale break) / stack, 0KB at top, owner-colored frame. | A process's private memory (13+). Physical memory: `physical_512kb()` (13), `physical_64kb()` (15). |
+| **Memory desk** | `HeapRow` zoom rows (heap above, stack below) pulled out of AS16; `heap_block`s and `pointer_arrow`s. | malloc/free and memory errors (14, 17). |
+| **MMU** | `MMU` box (bounds, base, "<", "+") with `AddressChip` pills that turn blue when translated. | Address translation (15+). |
 
 **Timeline state encoding (series standard):** running = solid process color; ready = process-color
 outline (fill 0.15); blocked = `DIM` at 0.35 with a clock; idle CPU = dark grey hatched;

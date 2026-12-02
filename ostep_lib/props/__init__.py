@@ -24,6 +24,9 @@ for _name in _modules:
         _warnings.warn(f"ostep_lib.props: could not import {_name}: {_e!r}")
         continue
     for _n in getattr(_mod, "__all__", []):
+        if not hasattr(_mod, _n):     # a module half-written by another agent: skip the name, don't break everyone
+            _warnings.warn(f"ostep_lib.props: {_name}.__all__ lists missing {_n!r}")
+            continue
         globals()[_n] = getattr(_mod, _n)
         if _n not in __all__:
             __all__.append(_n)

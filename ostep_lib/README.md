@@ -138,6 +138,31 @@ and `ostep_lib/props/p04_preview.py` with `P04PropSheet` / `P04IconSheet` (04).
 
 **Episode 11 icons (`p11_icons.py`)**: `Flame(height)` (`flicker`, `stop_flicker`), `puzzle_piece`, `censor_bar(width, height)`, `neck_bolts`.
 
+**Memory-arc props (`p13_addrspace.py`, owner 13; used by 12–15+)** (preview: `p13_preview.py` -> `P13PropSheet`)
+- `address_space_16kb(owner_color, title, scale, width, height, addresses=True, translucent=False)` -> `AddressSpace`
+  (a `Memory`): Figure 13.3's 16KB address space (code / heap / hatched free with a not-to-scale break / stack,
+  addresses 0KB, 1KB, 2KB, 15KB, 16KB). Parts `code`, `heap`, `free`, `stack`, `hatch`, `brk`, `frame`, `end_address`.
+  `grow_heap(k)`, `grow_stack(k)` (k in scene units), `region_arrows()`, `set_owner(color)`.
+- `physical_512kb(filled=True, addresses=True, scale)` -> `PhysicalMemory`: Figure 13.2 (OS / free / C / B / free / A / free,
+  0KB…512KB). `slice_of(name)`, `address("320KB")`, `fill_slice(name)`, `show_free()` (for a `filled=False` reveal), `hatches`.
+- `memory_copy_fly(source, target_rect, run_time)` -> `(copy, animation)`: a translucent copy arcs and shrinks onto a slice.
+
+**Heap helpers (`p14_heap.py`, owner 14; for 17 too)** (preview: `p14_preview.py` -> `P14PropSheet`)
+- `HeapRow(n=12, cell=0.42, label="heap", label_side=UP)`: a zoom row of byte-cells (hatched = free); `.place(x0, y)`,
+  `cell_center(i)`, `boundary_x(i)`.
+- `heap_block(row, start, k, color, texts)` -> `HeapBlock` (`squares`, `texts`, `set_text(i, s)`, `grey()`, `bottom_point(i)`);
+  `free_block(block)`; `var_box(name, color)`; `pointer_arrow(src, point, color, dashed=False)`; `NUL` (the `backslash-zero` cell text).
+- `ErrorChip(n, name)` (`swap_to(n, name)`), `BreakMarker(row, i, label_side)` (`move_to_boundary(i)`),
+  `GarbageCollector()` (broom; `sweep(row, blocks)`).
+
+**Address-translation props (`p15_mmu.py`, owner 15; for 16+)** (preview: `p15_preview.py` -> `P15PropSheet`)
+- `AddressChip(text, kind="virtual"|"physical", color)`: pill; `retext(text, kind)`.
+- `MMU(base, bounds, show_bounds=True)`: bounds/base cells, comparator "<", adder "+"; `set_base`, `set_bounds`,
+  `show_bounds_parts()`, `label_on()`, `flash(which, color)`, `translate(chip, start, end, new_text, ok=True)`.
+- `physical_64kb(slots=("OS", None, "A", None))` -> `PhysMem64` (Figure 15.2): `slot(i)`, `slot_y(i, frac)`, `fill_slot`, `clear_slot`.
+- `TranslationStage(base, bounds, show_bounds, label)`: AS16 (A) + CPU + A + MMU + PHYS64 (+ `formula`), `chip_start()`, `phys_point(slot, frac)`.
+- `translation_formula()`: "physical = virtual + base", colored.
+
 **Multi-CPU props (`p10_*.py`)** (preview: `p10_preview.py` -> `P10PropSheet`)
 - `EyeIcon(width, iris, opened)`: `look_at(target)`, `set_look`, `open_lids()`, `close_lids()`, `blink()`; used for snooping and peeking (and by episode 11).
 - `CacheCPU(label, size, n_cells=3)`: a `CPU` with a cache strip under it. `store(value, color)`, `set_value(i, text, color)`, `invalidate(i)`, `warmth(level, color)`, `clear()`, `pulse()`; points `slot_point()`, `cache_point()`, `cache_bottom()`, `cell_point(i)`. Parts: `cpu`, `strip`, `cells`, `texts`.

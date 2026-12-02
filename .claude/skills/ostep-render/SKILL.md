@@ -130,7 +130,8 @@ complete.
   - After rendering, run `python tools/continuity.py <NN>`. It compares the last frame of each
     scene with the first frame of the next and lists changed regions. Fix every flagged boundary
     unless the cut is deliberate (a cut to an empty screen, a title card), and say which ones
-    are deliberate in the report. This check costs no image tokens.
+    are deliberate in the report. This check costs no image tokens. It only sees the cuts: a jump
+    *inside* a scene is caught by the `[bounce]` warning (below), not by this tool.
 - Keep it simple and robust: prefer `Transform`, `FadeIn/Out`, `Create`, `Write`, `MoveAlongPath`,
   updaters only where needed. No external images or SVGs.
 - If the spec is ambiguous or physically impossible (things overlap, don't fit, contradict each
@@ -171,6 +172,16 @@ Images are expensive, so frame inspection is the exception, not the rule.
      `Transform` on something that already left the screen brings it back (a flash, or for good).
      Never animate a mobject after it left; highlight only the live parts of a prop; to reuse a
      mobject, place it and `FadeIn` it.
+   - **Every `[bounce]` warning must be fixed**: a character's size or x went one way and then
+     back within one `play` (it shrinks to its corner, pops back to dialogue size, shrinks again).
+     It means two animations fight over the same character. Typical causes: a `.animate` move and
+     a `.scale`/`move_to` of the same host in one play, or anything built from the host's
+     *current* position (`says`/`thinks` bubbles, `next_to(stu)` labels) passed in the same play
+     as a host move: build those after the move, in the next `say`. (`change()` / `look_at()`
+     are safe inside `late()`: they read the host's position when they start.) If the
+     back-and-forth is the point (a creature hops toward a slot and is turned away, a shake),
+     declare it with `self.allow_bounce(character, "why")`. This check needs real frames, so
+     `--check-only` doesn't run it.
    - `[bounds]` warnings are fine only for things meant to run past the edge (full-width
      boundaries, slides in/out).
 3. **Inspect visually only the critical scenes:** crowded ones with many components on screen,
@@ -202,7 +213,8 @@ Clean up stray `media/` folders and `__pycache__` when done.
 ## Report
 - The files created or changed (code, props, docs).
 - For each scene: status (✅ rendered and verified / ⚠️ issues), the duration vs. the estimate, and the path to the draft video.
-- **Continuity:** the number of boundaries `tools/continuity.py` flags, which ones are deliberate cuts.
+- **Continuity:** the number of boundaries `tools/continuity.py` flags, which ones are deliberate cuts,
+  and the number of `[bounce]` warnings left (should be 0).
 - **Deviations** from the scene spec, and why.
 - New props and expressions added to the library.
 - For `--final`: the episode path, its total length, and the subtitle file.

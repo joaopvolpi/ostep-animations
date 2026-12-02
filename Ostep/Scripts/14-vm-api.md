@@ -55,6 +55,8 @@ Your program asks the OS for memory in two ways: the stack, which the compiler m
 > **THE CRUX: HOW TO ALLOCATE AND MANAGE MEMORY**
 > In UNIX/C programs, understanding how to allocate and manage memory is critical in building robust and reliable software. What interfaces are commonly used? What mistakes should be avoided?
 
+**Narrator (V.O.):** So, the crux of this interlude: How do you allocate and manage memory? What interfaces are commonly used? What mistakes should be avoided?
+
 **Narrator (V.O.):** This is another interlude: a practical episode, real code, a real interface. Last time we drew the address space: code, heap, stack. Now we ask how a program actually *uses* the heap and the stack, and how it gets hurt.
 
 *Visual idea:* Crux card in `VIRT` orange; section badge "14 · Memory API". The address-space `Memory` column from 13 slides in at the left as the "map" for the episode.

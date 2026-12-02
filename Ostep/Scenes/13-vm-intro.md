@@ -2,422 +2,609 @@
 > Script: Ostep/Scripts/13-vm-intro.md · Scenes: 20 · Est. duration: ~11:30
 
 ## Visual overview
-- **Core metaphor: one memory column, drawn two ways.** The `Memory` prop (0 at top) is the whole
-  episode. First it is *physical* memory (the early machine, then the 512KB machine of Figure 13.2),
-  then it becomes *one process's private picture*: the 16KB **address space** of Figure 13.3
-  (code / heap / free / stack). The pivotal image (S12) is that private column **lifting off and landing on a
-  slice of the physical column** (A's 16KB lands at physical 320KB), which the viewer then keeps in mind for 14, 15 and the rest
-  of the memory arc.
-- **Two recurring columns, one canonical look each (reused by later episodes):**
-  - *Virtual / address-space column* ("AS16"): `Memory(regions=["code", "heap", ("free", 6), "stack"],
-    addresses=["0KB", "1KB", "2KB", "15KB", "16KB"], width=1.6, height=4.4)`. Region heights are
-    *not to scale* (free is 13KB in the book, drawn as 6 units of weight); a small zigzag "break" mark on the free
-    region says so. Free is DIM-hatched (`hatch_rect`). Code/heap/stack use fixed shades: code = `MEM_COLOR`,
-    heap = `MEM_COLOR` lighter, stack = `MEM_COLOR` darker; the **owner process's color** shows as the frame/outline
-    when it belongs to A, B or C.
-  - *Physical column* ("PHYS512"): `Memory(regions=[("OS",1),("free",1),("C",1),("B",1),("free",1),("A",1),("free",2)],
-    addresses=["0KB","64KB","128KB","192KB","256KB","320KB","384KB","448KB","512KB"], width=2.0, height=4.4)`.
-    OS slice `KERNEL_COLOR`; A, B, C slices use the process colors; free slices hatched DIM. This is Figure 13.2 exactly.
-  Both are built by the new helper module in "New assets" so 14 and 15 draw them identically.
-- **Persistent assignments**
+- **Core metaphor: one memory column, drawn two ways.** The `Memory` prop (0 at the top) carries the
+  episode. First it is *physical* memory (Figure 13.1's one-program machine, then Figure 13.2's
+  512KB machine), then it becomes *one process's private picture*: the 16KB **address space** of
+  Figure 13.3 (code / heap / free / stack). The pivotal image (S12) is that private column lifting
+  off and landing on A's slice of the physical column at 320KB; S13 turns it into a load from
+  virtual 0 bent to physical 320KB.
+- **One prop world at a time.** Each scene clears the previous world before it builds its own; only
+  the chrome (badge, crux strip from S12 to S17, hosts) and the few props named as hand-offs cross a cut.
+- **Two canonical columns** (built in `ostep_lib/props/p13_addrspace.py`, reused by 14 and 15):
+  - *AS16*: `address_space_16kb()` (exists, built for 12): regions code / heap / (free, 6) / stack,
+    addresses 0KB, 1KB, 2KB, 15KB, 16KB, hatched free with a not-to-scale break mark, owner frame.
+  - *PHYS512*: `physical_512kb()` (new): Figure 13.2, slices OS / free / C / B / free / A / free (free
+    weight 2), addresses 0KB … 512KB every 64KB. OS slice `KERNEL_COLOR`, A/B/C slices in the process
+    colors, free slices hatched.
+- **Key terms (Term unveil): *address space* (S09), *virtual address* (S13), *virtualizing memory* (S14).**
+  Term notes: *multiprogramming* (S04), *time sharing* (S05), *protection* (S08), *stack* and *heap* (S10),
+  *transparency* (S15), *efficiency* (S16), *isolation* (S17). A docked term fades by itself after 2 s.
+- **Crux:** card in S12 ("How do you virtualize memory?" + the book's full crux as the subtitle), read
+  aloud, docks at y = 3.0; the strip stays S12–S17 and fades in S18 #1.
 
+### Persistent assignments
 | Thing | Look |
 |---|---|
-| Process A | `Process(label="A", color=PROCESS_COLORS[0])` coral. Its slice/column outline is coral everywhere. |
-| Process B | `PROCESS_COLORS[1]` mint. The one that "scribbles" in the protection scene. |
+| Process A | `Process(color=PROCESS_COLORS[0])` coral; its slice/column outline is coral. |
+| Process B | `PROCESS_COLORS[1]` mint (the scribbler in S08). |
 | Process C | `PROCESS_COLORS[2]` gold. |
-| OS | `KERNEL_COLOR` (red) block, with the `KernelToken` "OS" badge when a label is needed. |
-| Section badge | `VIRT` dot + "13 · Address Spaces", at (−6.6, 3.6), appears in S01, stays to S19. |
-| Terms | **Key terms (Term unveil, `terms.show`, veil + center): *address space* (S09), *virtual address* (S13), *virtualizing memory* (S14)**; they are never in neighbouring rows. **Term notes (`terms.note`, no veil):** *multiprogramming* (S04), *time sharing* (S05), *protection* (S08), *stack* and *heap* (S10, one note each), *transparency* (S15), *efficiency* (S16), *isolation* (S17). Each docks top-right, replacing the previous one. |
-| Crux strip | Docks at y = 3.0 in S12 and stays through S18. |
-| Characters (corner mode) | Student at (−5.8, −2.8) scale 0.75; Professor at (5.8, −2.8) scale 0.75, `flip()`. Content stays inside x ∈ (−4.6, 4.6) at y < −1.2. |
+| OS | `KERNEL_COLOR` block. |
+| Section badge | `SectionBadge("13 · Address Spaces", VIRT)` at (−6.6, 3.6), S01 → S20 #2. |
+| Hosts | `host_pair`, corner mode S02–S19, dialogue mode in S20. Content stays in x ∈ [−4.9, 4.9] when it reaches y < −1.4. |
+| Goal rings | S15–S17: three rings (r = 0.32) at (−1.6, −2.0), (0, −2.0), (1.6, −2.0), each filling with its goal's icon and a font-18 name under it (y = −2.6). |
 
-- Props used: Terminal, Memory, Disk, CPU, Queue, Process, Padlock, AlarmClock, ClockIcon, Peach,
-  AsideCard, TipCard, CruxCard, TermHighlight (unveil + note), SectionBadge, Code (small), `hatch_rect`, `x_mark`,
-  `tick_mark`, `save_slot`, `glass_pane`, `SpeedGauge`, `ep_tag`, `hop_to`, `make_translucent`.
-- The five **sound-off** takeaways the pictures must carry: (1) early memory = one program; (2) many programs in one
-  memory can trample each other; (3) a private column per process with code at the top, stack and heap growing toward each other;
-  (4) address 0 in the private column is physical 320KB in the real one; (5) the printed addresses are in the private column.
+- Props used: Terminal, `CodeWalker`, Memory, AS16, PHYS512 (new), CPU, Queue, Disk, Process,
+  `ClockIcon`, `punch_cards_icon`, `desktop_icon`, `save_slot`, `Padlock`, `GearPair`, `Peach`,
+  `glass_pane`, `SpeedGauge`, `ep_tag`, `tick_mark`, `x_mark`, CruxCard, TermHighlight, SectionBadge.
 
 ## Scenes
 
-### S01 — The numbers that lie   (beats: B01, first part) · ~0:35
+### S01 — The numbers that lie   (beats: B01, first part) · ~0:40
 **Purpose:** hook: the three addresses a C program prints are not real.
-**Starts with:** empty (BG).
-**Layout:** Section badge top-left (−6.6, 3.6). Terminal at center (0, 0.4), 7.2 × 2.4. Student bottom-left corner, Professor bottom-right (not yet on screen).
+**Starts with:** empty (cut from 12's end card "Next: 13 · Address Spaces").
+**Layout:** `va.c` code panel (`CodeWalker`, font 18) centered at (0, 0.4); then a Terminal 7.6 × 2.4 at (0, 0.4).
+Hosts not on screen yet.
 
 | # | Narration | On screen / animation |
 |---|---|---|
-| 1 | (before the first line) | Badge `Write`s in: `VIRT` dot + "13 · Address Spaces". Terminal `FadeIn`s with the prompt; `$ ./va` is typed (`Terminal.type`). |
-| 2 | "Write a tiny C program." | A small `Code` panel (`va.c`, the 9 lines from the book, font 16, 4 wide) slides in at the left of the terminal and the terminal shifts right. |
-| 3 | "Print the address of `main`. Print the address of a variable on the stack. Print a pointer you got from `malloc`." | The code lines `printf(... main)`, `printf(... malloc(100e6))`, `printf(... &x)` are highlighted one after another by a moving bar. |
-| 4 | "Run it, and out come three big, strange numbers." | The code panel fades out, the terminal re-centers. `print` three lines (MONO): "location of code : 0x1095afe50", "location of heap : 0x1096008c0", "location of stack: 0x7fff691aea64". Hold 1 s. |
-| 5 | "Here is a secret. None of those numbers is real." | The three numbers pulse once each and a jagged crack line (3 short `Polyline`s in `KERNEL_COLOR`) runs through each line. |
-| 6 | "Every address you have ever printed from a program is a fiction, a story the operating system tells your program." | A rounded stamp "FICTION" (rotated −8°, `KERNEL_COLOR` frame) thumps onto the terminal (`GrowFromCenter`, tiny shake). Pause 1 s. |
+| 1 | "Write a tiny C program." | Badge `Write`s top-left (stays → hand-off). The `va.c` panel (the book's 8 lines) `FadeIn` at center (out: #3). |
+| 2 | "Print the address of `main`. Print the address of a variable on the stack. Print a pointer you got from `malloc`." | A highlight bar (out: #3) lands on the `main` printf, then the `&x` printf, then the `malloc` printf, on each phrase. |
+| 3 | "Run it, and out come three big, strange numbers." | Code panel and bar `FadeOut`. The Terminal `FadeIn` at center (stays → hand-off); `./va` is typed; three lines print: "location of code : 0x1095afe50", "location of heap : 0x1096008c0", "location of stack: 0x7fff691aea64" (stay → hand-off). |
+| 4 | "Here is a secret. None of those numbers is real." | A jagged red crack (3-segment polyline) runs across each hex number, one by one (stay → hand-off). |
+| 5 | "Every address you have ever printed from a program is a fiction, a story the operating system tells your program." | A rotated stamp "FICTION" (`KERNEL_COLOR` frame) thumps onto the terminal's right side (stays → hand-off). Pause 1 s. |
+
+**Element ledger:**
+| Element | In | Out | Exit |
+|---|---|---|---|
+| Badge | #1 | stays → hand-off | — |
+| `va.c` panel + bar | #1, #2 | #3 | `FadeOut` |
+| Terminal + 3 lines | #3 | stays → hand-off (out S02 #3) | — |
+| Cracks ×3 | #4 | stays → hand-off (out S02 #3) | — |
+| "FICTION" stamp | #5 | stays → hand-off (out S02 #2) | — |
 
 **Characters:** none yet.
-**Ends with:** badge, terminal with the three cracked lines and the stamp.
-**Implementation notes:** `Code` text is the book's `va.c` verbatim. The stamp is a local helper (rect + text); reused in S18 as "virtual".
+**Bridge:** 12 ended on "Next time: address spaces"; the episode opens on the concrete experiment that motivates them.
+**Ends with:** badge; Terminal at (0, 0.4) with `./va` and the three cracked lines; "FICTION" stamp on its right side.
+**Implementation notes:** `va.c` verbatim from the book (Figure 13.4 listing). Terminal and lines come from one `common.py` builder (reused in S18).
 
-### S02 — "Fake?"   (beats: B01, second part) · ~0:15
-**Purpose:** the Student's disbelief, and the hand-off to "when the OS didn't need to lie".
-**Starts with:** S01 end state.
-**Layout:** characters enter corner mode.
-
-| # | Narration | On screen / animation |
-|---|---|---|
-| 1 | "The addresses my program prints are *fake*?" | Student `FadeIn` bottom-left, expression → surprised, looks at the terminal; Professor `FadeIn` bottom-right, neutral. A "!" pops over the Student. |
-| 2 | "\"Fake\" is harsh. Remember last time: every address a program generates is virtual. Let's say carefully arranged." | Professor → happy. The stamp text changes "FICTION" → "ARRANGED" (`Transform`, small). |
-| 3 | "To see why the OS tells this story, we have to go back to a time when it didn't need to." | Professor → explaining. The terminal and stamp `FadeOut` (0.6 s); the Professor's gaze follows them out. Student → curious. |
-
-**Characters:** Student (surprised → curious), Professor (neutral → happy → explaining).
-**Ends with:** badge and both characters; empty center.
-
-### S03 — When memory was easy   (beats: B02) · ~0:50
-**Purpose:** the simplest world: OS plus one program in a single physical memory; no illusion.
-**Starts with:** S02 end state.
-**Layout:** physical Memory at center-left (−2.2, 0.2), `width=2.2` (a one-off: OS / Current program), addresses "0KB", "64KB", "max". A Process at (2.6, 0.4) in the right half. Tags for the book labels sit *inside* the cells.
+### S02 — "Fake?"   (beats: B01, second part) · ~0:20
+**Purpose:** the Student's reaction; the Professor reframes and calls back to 12's rule.
+**Starts with:** badge; Terminal at (0, 0.4) with `./va` and the three cracked lines; "FICTION" stamp on its right side.
+**Layout:** hosts enter in corner mode; the terminal stays where it is until #3.
 
 | # | Narration | On screen / animation |
 |---|---|---|
-| 1 | "In the early days, memory was simple. Physical memory looked like a single column, with address zero at the top." | The Memory column draws (`Create`), addresses writing in at the left. A small "0" pulses at the top. |
-| 2 | "First comes the operating system: really just a library of routines, sitting at address zero." | Top slice (0 to 64KB) fills `KERNEL_COLOR` (`fill_cell`) with "Operating System" text and a tiny book icon (`book`). |
-| 3 | "Above it, one running program, starting at sixty-four kilobytes, and using all the rest." | The lower, bigger slice fills `MEM_COLOR`: "Current program". A Process (neutral color, label "P") grows in at the right, standing on a mini CPU. |
-| 4 | "That's it. No illusions." | A thin line connects P to the program slice. A magnifier-free gesture: P's eyes sweep the column top to bottom (`look_at`). |
-| 5 | "The program sees the real machine, the real addresses. Life was easy for OS developers." | Little address tags ("64KB", "max") glow on the column to say "the real addresses". Professor → happy. |
-| 6 | "So what changed?" | Student → curious. |
-| 7 | "Money. Those machines cost hundreds of thousands, even millions of dollars." | Professor → explaining. A price tag with "$ $ $ $" hops in beside the column and bobs. |
-| 8 | "Leaving one idle while a single program waits is a very expensive way to wait." | P turns `blocked`, a clock spins above it (`ClockIcon.spin`); the CPU under it fades to grey and the price tag turns red. Pause 1 s. |
+| 1 | "The addresses my program prints are *fake*?" | Hosts `FadeIn` in corner mode (stay → hand-off). Student → surprised. |
+| 2 | ""Fake" is harsh. Remember last time: every address a program generates is virtual. Let's say carefully arranged." | Professor → happy. The stamp `Transform`s into a softer stamp "ARRANGED" (`DIM` frame) (out: #3). |
+| 3 | "To see why the OS tells this story, we have to go back to a time when it didn't need to." | Terminal, lines, cracks and stamp `FadeOut`. Professor → explaining. Student → curious. |
 
-**Characters:** Student (curious), Professor (happy → explaining).
-**Ends with:** the early-days column (OS + program), P blocked with the CPU dim and the price tag.
-**Implementation notes:** adapts Figure 13.1. Keep `Memory` color semantics: OS slice red, program blue.
+**Element ledger:**
+| Element | In | Out | Exit |
+|---|---|---|---|
+| Hosts (corner) | #1 | stays → hand-off | — |
+| Stamp (FICTION → ARRANGED) | S01 #5 | #3 | `Transform` in #2, `FadeOut` in #3 |
+| Terminal, lines, cracks | S01 | #3 | `FadeOut` |
 
-### S04 — Sharing the machine   (beats: B03) · ~0:50
-**Purpose:** multiprogramming: switch to another program when one waits on I/O, so the CPU stays busy.
-**Starts with:** S03 end state.
-**Layout:** the column and price tag fade. A CPU at center (0, 1.0) scale 1. A ready Queue "Ready" at (0, −0.9) holding B and C. A blocked tray at the right (3.2, −0.9) with a clock.
+**Characters:** Student surprised → curious; Professor happy → explaining.
+**Bridge:** the Student repeats the Narrator's claim as a question.
+**Ends with:** badge; hosts in corner mode (Student curious, Professor explaining); empty center.
+
+### S03 — When memory was easy   (beats: B02) · ~0:55
+**Purpose:** Figure 13.1: OS at 0, one program from 64KB on, nothing hidden.
+**Starts with:** badge; hosts in corner mode (Student curious, Professor explaining); empty center.
+**Layout:** early column `Memory(regions=[("OS",1),("Current program",5)], width=2.2, height=4.0)` at (−2.0, 0.2),
+addresses "0KB", "64KB" left, "max" under the bottom-left corner. Process A (scale 0.8) with its feet at (2.2, −0.6).
+Price tag (rounded rect "$$$$$$", `CPU_COLOR`) at (2.2, 1.6).
 
 | # | Narration | On screen / animation |
 |---|---|---|
-| 1 | "So people started to share. First came **multiprogramming**." | The column and tag `FadeOut`. Term note *multiprogramming* (slides into the dock, no veil). After the dock, the CPU chip grows at center with A standing on it (running). |
-| 2 | "Several programs are ready to run at the same time," | Queue "Ready" draws with B and C (ready outline) below the CPU. |
-| 3 | "and when one stops to wait for an I/O, the OS switches to another." | A turns `blocked` and `hop_to`s the tray at the right, a clock spinning; B hops onto the CPU (running). A small `KernelToken` pulses on the chip during the swap. |
-| 4 | "The CPU stays busy. Utilization goes up." | The CPU is lit solid yellow; a small gauge (`SpeedGauge`) beside it rises to full. |
-| 5 | "You remember this from the ready queue and the blocked state:" | The state diagram's colors flash briefly on the Queue and the tray (the labels "ready", "blocked" fade in small, then out). |
-| 6 | "the same trick that helps the CPU is about to cause trouble for memory." | Student → confused, "?" over his head. A small `Memory` column fades in at the left with a "?" in it and blinks (a foreshadow). Hold 0.5 s. |
+| 1 | "In the early days, memory was simple." | The column outline `Create`s (cells only, empty) (stays → hand-off; out S04 #1). |
+| 2 | "Physical memory looked like a single column, with address zero at the top." | "0KB" writes at the top-left and `Indicate`s. |
+| 3 | "First comes the operating system: really just a library of routines, sitting at address zero." | The OS cell fills `KERNEL_COLOR`, "OS" writes in it. |
+| 4 | "Above it, one running program, starting at sixty-four kilobytes, and using all the rest." | The program region fills coral (0.45), "Current program" writes; "64KB" and "max" write. |
+| 5 | "That's it. No illusions. The program sees the real machine, the real addresses." | Process A `FadeIn` (stays → hand-off; out S04 #1); a solid coral arrow from A to the program region (stays → hand-off; out S04 #1). |
+| 6 | "Life was easy for OS developers." | Professor → happy. |
+| 7 | "So what changed?" | Student → curious. |
+| 8 | "Money. Those machines cost hundreds of thousands, even millions of dollars." | Professor → explaining. The price tag floats in (stays → hand-off; out S04 #1). |
+| 9 | "Leaving one idle while a single program waits is a very expensive way to wait." | A → blocked (clock extra). The price tag shakes. |
 
-**Characters:** Student (curious → confused), Professor (explaining).
-**Ends with:** CPU with B running, A in the blocked tray, C waiting, a faint "?" memory column at the left, term strip *multiprogramming*.
-**Implementation notes:** reuse 04's Queue and blocked clock exactly. The faint column is `make_translucent`; it is replaced in S05.
+**Element ledger:**
+| Element | In | Out | Exit |
+|---|---|---|---|
+| Early column (cells, texts, addresses) | #1–#4 | stays → hand-off (out S04 #1) | — |
+| Process A | #5 | stays → hand-off (out S04 #1) | — |
+| Arrow A → program | #5 | stays → hand-off (out S04 #1) | — |
+| Price tag | #8 | stays → hand-off (out S04 #1) | — |
+
+**Characters:** Professor explaining → happy → explaining; Student curious.
+**Bridge:** "go back to a time when it didn't need to" → "In the early days, memory was simple."
+**Ends with:** badge; hosts in corner mode (Student curious, Professor explaining); early column at (−2.0, 0.2); A (blocked) at (2.2, −0.6) with its arrow; price tag at (2.2, 1.6).
+**Implementation notes:** adapted from Figure 13.1.
+
+### S04 — Sharing the machine   (beats: B03) · ~0:45
+**Purpose:** multiprogramming keeps the CPU busy; callback to 04's queue.
+**Starts with:** badge; hosts in corner mode (Student curious, Professor explaining); early column at (−2.0, 0.2); A (blocked) at (2.2, −0.6) with its arrow; price tag at (2.2, 1.6).
+**Layout:** CPU (size 1.2) at (−1.0, 1.0) with A running on it; `Queue("Ready")` centered at (−1.0, −1.1) holding B and C
+(scale 0.6); a blocked tray: `ClockIcon` at (2.6, 1.2) with a "blocked" label (font 20) under it, A stands below at (2.6, 0.0).
+
+| # | Narration | On screen / animation |
+|---|---|---|
+| 1 | "So people started to share." | Early column, arrow, price tag and A `FadeOut`. CPU with A (running) and the queue with B, C `FadeIn` (stay → hand-off). |
+| 2 | "First came multiprogramming." | Term note: *multiprogramming*. |
+| 3 | "Several programs are ready to run at the same time, and when one stops to wait for an I/O, the OS switches to another." | A → blocked and hops off the CPU to (2.6, 0.0); the clock and "blocked" label fade in above it (stay → hand-off). B hops from the queue onto the CPU (running); C slides forward. |
+| 4 | "The CPU stays busy. Utilization goes up." | The CPU glows (`Indicate`, `CPU_COLOR`) twice. |
+| 5 | "You remember this from the ready queue and the blocked state:" | `ep_tag("→ Ep. 04")` under the queue label's right end (out: #6). |
+| 6 | "the same trick that helps the CPU is about to cause trouble for memory." | Tag `FadeOut`. A small blue `Memory(cells=3)` (0.6 × 1.2) fades in at (−4.0, 1.0) with a red "!" beside it (both out S05 #1). |
+
+**Element ledger:**
+| Element | In | Out | Exit |
+|---|---|---|---|
+| S03 stage | S03 | #1 | `FadeOut` |
+| CPU (with B after #3) | #1 | stays → hand-off (out S05 #1) | — |
+| Queue + C | #1 | stays → hand-off (out S05 #1) | — |
+| A (blocked) + clock + "blocked" | #1, #3 | stays → hand-off (out S05 #1) | — |
+| Docked term "multiprogramming" | #2 | #2 + 2 s | fades by itself |
+| `ep_tag` | #5 | #6 | `FadeOut` |
+| Mini memory + "!" | #6 | stays → hand-off (out S05 #1) | — |
+
+**Characters:** Professor explaining; Student curious → neutral.
+**Bridge:** the expensive idle machine → "So people started to share."
+**Ends with:** badge; hosts in corner mode (Student neutral, Professor explaining); CPU at (−1.0, 1.0) with B running; queue at (−1.0, −1.1) with C; A blocked at (2.6, 0.0) under the clock and "blocked"; mini memory with "!" at (−4.0, 1.0).
 
 ### S05 — Time sharing   (beats: B04, first half) · ~0:35
-**Purpose:** *time sharing* = interactivity; each user wants a timely answer.
-**Starts with:** S04 end state.
-**Layout:** center: a "batch" mini-timeline (long) on the left and a "live" desk at the right. Remove everything first.
+**Purpose:** people wanted interactive answers: time sharing.
+**Starts with:** badge; hosts in corner mode (Student neutral, Professor explaining); CPU at (−1.0, 1.0) with B running; queue at (−1.0, −1.1) with C; A blocked at (2.6, 0.0) under the clock and "blocked"; mini memory with "!" at (−4.0, 1.0).
+**Layout:** batch side at (−2.4, 0.5): `punch_cards_icon` + a `ClockIcon` (r 0.35) to its right. Live side: three
+`desktop_icon`s (width 1.2) at (−2.6, 0.4), (0, 0.4), (2.6, 0.4), each with a small green tick under it.
 
 | # | Narration | On screen / animation |
 |---|---|---|
-| 1 | "Then people wanted more. Programmers were tired of waiting hours between debug cycles." | The scene `FadeOut`s, except the Section badge. A long thin Timeline strip at (−1.5, 1.0) with a single clock sweeping very slowly, label "hours". |
-| 2 | "They wanted to sit at the machine and get an answer *now*." | The strip shrinks to a tick; a `desktop` icon at (2.8, 0.4) with a small prompt "> run" and an answer "ok" popping up immediately. |
-| 3 | "This is **time sharing**:" | Term note *time sharing* (slides into the dock, no veil). |
-| 4 | "many users, each wanting an interactive, timely response." | Three small desks (A coral, B mint, C gold) in a row at (−2.4, 0.4), (0, 0.4), (2.4, 0.4) each with a tiny chat bubble "ok" lighting up in turn. A thin shared CPU chip at the bottom-center (0, −1.2) is connected to all three. Student → curious. |
+| 1 | "Then people wanted more." | The whole S04 stage `FadeOut`. |
+| 2 | "Programmers were tired of waiting hours between debug cycles." | Punch cards and clock `FadeIn` at (−2.4, 0.5) (out: #3); the clock spins 3 turns. Student → bored. |
+| 3 | "They wanted to sit at the machine and get an answer *now*." | Cards and clock `FadeOut`. One desktop `FadeIn` at (0, 0.4) (stays → hand-off) with a tick that pops (stays → hand-off). Student → excited. |
+| 4 | "This is time sharing: many users, each wanting an interactive, timely response." | Term note: *time sharing*. Two more desktops slide out of the first to (−2.6, 0.4) and (2.6, 0.4), each with its tick (stay → hand-off). |
+| 5 | "So run one program for a while, then switch to the next one. We already know how to switch the CPU. What's the catch?" | Student → curious. The three ticks blink in turn, left to right (a round-robin hint). |
 
-**Characters:** Student (curious), Professor (neutral).
-**Ends with:** three desks (A, B, C) feeding one CPU; strip *time sharing*.
-**Implementation notes:** desks use the `desktop` icon from `ov_icons`, tinted by process color. Keep text ≤ 8 words on screen.
+**Element ledger:**
+| Element | In | Out | Exit |
+|---|---|---|---|
+| S04 stage | S04 | #1 | `FadeOut` |
+| Punch cards + clock | #2 | #3 | `FadeOut` |
+| Desktops ×3 + ticks | #3, #4 | stays → hand-off (out S06 #1) | — |
+| Docked term "time sharing" | #4 | #4 + 2 s | fades by itself |
 
-### S06 — The slow way   (beats: B04, second half) · ~0:40
-**Purpose:** naive time sharing by swapping all of memory to disk, and why it is brutally slow.
-**Starts with:** S05 end state.
-**Layout:** physical Memory (width 2.0, 4.4 tall, no regions, 6 equal cells) at (−3.0, 0.1); a CPU at (0.6, 1.3) scale 0.8; a Disk at (3.4, −0.3). Save slot icon between CPU and memory.
+**Characters:** Student neutral → bored → excited → curious; Professor explaining.
+**Bridge:** "about to cause trouble for memory" → "Then people wanted more."
+**Ends with:** badge; hosts in corner mode (Student curious, Professor explaining); three desktops with ticks at y = 0.4.
 
-| # | Narration | On screen / animation |
-|---|---|---|
-| 1 | "So run one program for a while, then switch to the next one. We already know how to switch the CPU. What's the catch?" | Desks fade; the Memory column, CPU and Disk appear. All memory cells are filled with A's coral. A is running on the CPU. Student's "?" above. |
-| 2 | "Memory. A program expects all of memory to itself." | Professor → explaining. A glow runs through every cell of the column ("all of it"). |
-| 3 | "So here is the naive way: stop A, copy *everything* in memory out to the disk," | A → `ready`. The cells peel off and stream down in a column of blocks into the Disk, one after another (`LaggedStart`, ~2 s). The Disk spins. |
-| 4 | "load B from the disk, run B for a while, and so on." | The Disk's mint blocks stream back up into the cells (B's color); B hops onto the CPU. |
-| 5 | "Saving the registers is quick: a few numbers." | The `save_slot` icon flicks out of the CPU with 3 tiny colored registers and returns almost instantly (0.3 s). A "fast" check (`tick_mark`) glows beside it. |
-| 6 | "But saving all of memory to disk is brutally slow, and the bigger memory grows, the worse it gets." | The cell column grows taller (scale ×1.2); the block stream is replayed visibly slower with a clock spinning. A red `x_mark` flashes by the Disk. |
-| 7 | "The CPU sits idle while the disk grinds." | The CPU turns grey with a hatch overlay (idle encoding) and a "zZz" glyph; the Disk's platter spins. Student → frustrated. |
-| 8 | "That's awful. Just leave them there!" | Student's bubble: **"Leave them there!"** (3 words). Pause 0.5 s. |
-
-**Characters:** Student (curious → frustrated), Professor (explaining).
-**Ends with:** CPU idle (hatched), Memory column half in A's color / half in B's, Disk, red mark; no new text.
-**Implementation notes:** timing rule: the "fast" and "slow" visuals must contrast: registers 0.3 s vs memory 3 s. Use `Memory.fill_cell` with `LaggedStart`.
-
-### S07 — Everyone stays in memory   (beats: B05, first half) · ~0:35
-**Purpose:** Figure 13.2: processes stay in memory together; the CPU runs one and the others wait.
-**Starts with:** S06 end state.
-**Layout:** Disk and CPU idle state fade. **PHYS512** physical column at (−3.4, 0.1), 2.0 wide, addresses at the left. CPU at (2.6, 1.2) scale 0.8 with A running; Ready queue at (2.6, −0.8) with B, C.
+### S06 — The slow way   (beats: B04, second half) · ~0:45
+**Purpose:** swapping all of memory to disk on every switch is far too slow.
+**Starts with:** badge; hosts in corner mode (Student curious, Professor explaining); three desktops with ticks at y = 0.4.
+**Layout:** physical `Memory(cells=6, width=1.8, height=3.0, addresses=False)` at (−3.0, 0.8) (high enough that the Student's bubble in #7 clears it); CPU (size 1.0) at (0.4, 1.3);
+`Disk` (label "disk") at (3.4, −0.2). Save slot (0.6) at (0.4, −0.6).
 
 | # | Narration | On screen / animation |
 |---|---|---|
-| 1 | "Leave the processes in memory and switch between them there." | Professor → happy. The disk fades; the column's cells re-shuffle into the Figure 13.2 layout. |
-| 2 | "Here's the book's picture of a 512-kilobyte machine." | Address labels write in: "0KB" ... "512KB" down the left. "512KB" is highlighted at the bottom. |
-| 3 | "The OS at the top." | Top slice fills `KERNEL_COLOR` "OS"; the `KernelToken` pulses on it. |
-| 4 | "Then three processes, A, B and C, each with a small slice carved out for it." | C's slice (128–192) fills gold, B's (192–256) mint, A's (320–384) coral, each with its letter; the free slices stay hatched. Three Process creatures appear in the right half, each a thin colored line to its slice. |
-| 5 | "One CPU, so one runs while the other two wait in the ready queue." | A on the CPU (running); B and C in the Ready queue (outline). A thin marker "now" on A's slice. |
-| 6 | "Switching is fast again." | A and B swap (`hop_to`); the "now" marker jumps to B's slice instantly. Quick green tick. |
+| 1 | "Memory. A program expects all of memory to itself." | Desktops `FadeOut`. Professor → explaining. Memory (all 6 cells coral), CPU with A running, Disk `FadeIn` (stay → hand-off). |
+| 2 | "So here is the naive way: stop A, copy *everything* in memory out to the disk," | A `FadeOut` from the CPU. Six coral blocks fly from the cells into the disk one after another (each block `FadeOut` as it lands); the cells clear. Disk spins. |
+| 3 | "load B from the disk, run B for a while, and so on." | Six mint blocks fly from the disk into the cells (cells fill mint). B `FadeIn` on the CPU (stays → hand-off). |
+| 4 | "Saving the registers is quick: a few numbers." | Save slot `FadeIn` under the CPU (out: #5), a tick pops on it (out: #5). |
+| 5 | "But saving all of memory to disk is brutally slow, and the bigger memory grows, the worse it gets." | Slot and tick `FadeOut`. Another swap starts, much slower: the mint blocks of cells 5, 4, 3 crawl to the disk (those cells clear); the disk spins slowly. |
+| 6 | "The CPU sits idle while the disk grinds." | The CPU dims to 0.35 and B → blocked; a `ClockIcon` beside the CPU spins (out: S07 #1). |
+| 7 | "That's awful. Just leave them there!" | Student → frustrated; speech bubble "Just leave them there!" (out: S07 #1). |
 
-**Characters:** Professor (happy), Student (neutral → curious).
-**Ends with:** PHYS512 with OS, C, B, A; CPU with B running, A and C in the queue.
-**Implementation notes:** adapt Figure 13.2 exactly (slice positions in the layout line). The "now" marker is a small arrow ◄ built from a `Triangle`.
+**Element ledger:**
+| Element | In | Out | Exit |
+|---|---|---|---|
+| Desktops | S05 | #1 | `FadeOut` |
+| Memory, CPU, Disk | #1 | stays → hand-off (out S07 #1) | — |
+| A on CPU | #1 | #2 | `FadeOut` |
+| Flying blocks | #2, #3, #5 | same row | each `FadeOut` on landing |
+| B on CPU (blocked after #6) | #3 | stays → hand-off (out S07 #1) | — |
+| Save slot + tick | #4 | #5 | `FadeOut` |
+| Idle clock | #6 | stays → hand-off (out S07 #1) | — |
+| Student's bubble | #7 | stays → hand-off (out S07 #1) | — |
 
-### S08 — Protection   (beats: B05, second half) · ~0:35
-**Purpose:** feel the new problem: nothing stops B from overwriting A; name it **protection**.
-**Starts with:** S07 end state.
-**Layout:** unchanged, but the CPU/queue are dimmed to 30%. The viewer's eyes stay on PHYS512.
+**Characters:** Professor explaining; Student curious → frustrated.
+**Bridge:** the Student's "What's the catch?" is answered: "Memory."
+**Ends with:** badge; hosts in corner mode (Student frustrated with the bubble "Just leave them there!", Professor explaining); Memory at (−3.0, 0.8) (cells 0–2 mint, cells 3–5 cleared); CPU dimmed with B blocked; idle clock; Disk.
+
+### S07 — Everyone stays in memory   (beats: B05, first half) · ~0:40
+**Purpose:** Figure 13.2: processes stay in memory together; switching is fast again.
+**Starts with:** badge; hosts in corner mode (Student frustrated with the bubble "Just leave them there!", Professor explaining); Memory at (−3.0, 0.8) (cells 0–2 mint, cells 3–5 cleared); CPU dimmed with B blocked; idle clock; Disk.
+**Layout:** PHYS512 (`physical_512kb()`, 2.0 × 4.4) at (−2.6, 0.1), addresses on its left. CPU (size 1.0) at (2.4, 1.3)
+with A running; `Queue("Ready")` at (2.4, −0.8) with B and C (scale 0.55).
 
 | # | Narration | On screen / animation |
 |---|---|---|
-| 1 | "But now there's a new problem." | Dim the CPU/queue; Student → confused. |
-| 2 | "Wait. If we all live in one memory, what stops B from just reaching over and scribbling on A?" | B (mint process on the right) shoots a mint arrow that bends into A's coral slice and leaves scribble marks (`Squiggle`s) in it; A's slice flickers coral → mint. A (Process) → `zombie`. |
-| 3 | "Nothing. Yet." | Professor → worried. Everything holds one beat; a red "?!" glyph over A. |
-| 4 | "That's called a **protection** problem." | Term note *protection* (slides into the dock, no veil). |
-| 5 | "You do not want a process to read another's memory, or worse, write to it. Or to touch the OS's own memory." | Two arrows: B → A's slice (labeled "read", then "write", the second in red), and B → OS slice. Both get a red `x_mark`. A `Padlock` (closed, red) snaps around A's slice and then around the OS slice. Pause 1 s. |
+| 1 | "Exactly. Leave the processes in memory and switch between them there." | Bubble, Memory, CPU, B, clock and Disk `FadeOut`. Professor → happy. Student → neutral. |
+| 2 | "Here's the book's picture of a 512-kilobyte machine." | PHYS512 outline and addresses `Create` (slices empty) (stays → hand-off). |
+| 3 | "The OS at the top." | The OS slice fills `KERNEL_COLOR` with "OS". |
+| 4 | "Then three processes, A, B and C, each with a small slice carved out for it." | C, B, A slices fill in turn with their colors and letters; free slices show their hatching. |
+| 5 | "One CPU, so one runs while the other two wait in the ready queue." | CPU with A (running) and the queue with B, C `FadeIn` at the right (stay → hand-off). |
+| 6 | "Switching is fast again." | A and B swap places (A hops into the queue's last slot, B hops onto the CPU) in 0.8 s; then they swap back. |
+| 7 | "But now there's a new problem." | Pause 0.5 s. Professor → thinking. |
 
-**Characters:** Student (confused), Professor (worried).
-**Ends with:** PHYS512 with A and OS padlocked, scribble residue faded, term strip *protection*.
-**Implementation notes:** the scribble is a short `Polyline` zigzag in B's color on A's slice; fade it out at the end. One Padlock design (`p07_*`).
+**Element ledger:**
+| Element | In | Out | Exit |
+|---|---|---|---|
+| S06 stage + bubble | S06 | #1 | `FadeOut` |
+| PHYS512 | #2–#4 | stays → hand-off | — |
+| CPU + A, queue + B, C | #5 | stays → hand-off (out S09 #1) | — |
+
+**Characters:** Professor happy → thinking; Student frustrated → neutral.
+**Bridge:** "Just leave them there!" → "Exactly. Leave the processes in memory…"
+**Ends with:** badge; hosts in corner mode (Student neutral, Professor thinking); PHYS512 at (−2.6, 0.1) fully filled; CPU at (2.4, 1.3) with A running; ready queue at (2.4, −0.8) with B, C.
+**Implementation notes:** Figure 13.2 exactly.
+
+### S08 — Protection   (beats: B05, second half) · ~0:40
+**Purpose:** sharing memory creates the protection problem.
+**Starts with:** badge; hosts in corner mode (Student neutral, Professor thinking); PHYS512 at (−2.6, 0.1) fully filled; CPU at (2.4, 1.3) with A running; ready queue at (2.4, −0.8) with B, C.
+**Layout:** unchanged. The reach arrow curves on the column's right side, from B's slice (192–256KB) down to A's
+slice (320–384KB). Padlocks (size 0.3) sit on the column's right edge at the slice borders.
+
+| # | Narration | On screen / animation |
+|---|---|---|
+| 1 | "Wait. If we all live in one memory, what stops B from just reaching over and scribbling on A?" | Student → confused. CPU and queue dim to 0.3. A mint curved arrow grows from B's slice to A's slice (out: #3); a red scribble zigzag appears inside A's slice (out: #3). |
+| 2 | "Nothing. Yet." | Professor → worried. |
+| 3 | "That's called a protection problem." | Term note: *protection*. Arrow and scribble `FadeOut`. Closed padlocks click onto the right edge at the slice borders around A, B and C (stay → hand-off; out S09 #1). |
+| 4 | "You do not want a process to read another's memory, or worse, write to it. Or to touch the OS's own memory." | A short arrow from C's slice toward the OS slice bounces back and `FadeOut`s in the same row; a padlock on the OS slice border (stays → hand-off; out S09 #1) shakes. |
+
+**Element ledger:**
+| Element | In | Out | Exit |
+|---|---|---|---|
+| Reach arrow, scribble | #1 | #3 | `FadeOut` |
+| Docked term "protection" | #3 | #3 + 2 s | fades by itself |
+| Padlocks (slice borders + OS) | #3, #4 | stays → hand-off (out S09 #1) | — |
+| Bounce arrow | #4 | #4 | `FadeOut` |
+
+**Characters:** Student neutral → confused; Professor thinking → worried.
+**Bridge:** "a new problem" → the Student names it.
+**Ends with:** badge; hosts in corner mode (Student confused, Professor worried); PHYS512 with padlocks on its right edge; CPU and queue dimmed to 0.3.
 
 ### S09 — An easy-to-use picture   (beats: B06) · ~1:00
-**Purpose:** introduce the **address space** as a private, easy picture of memory, and build the 16KB example's code region.
-**Starts with:** S08 end state.
-**Layout:** PHYS512 slides to the right half and shrinks to scale 0.5 at (4.3, 0.2) (still visible, dimmed to 40%). The new **AS16** column (the virtual column) grows at center-left (−1.4, 0.2), 1.6 wide, 4.4 tall.
+**Purpose:** the **address space**: the program's own picture of memory; the 16KB example and its code region.
+**Starts with:** badge; hosts in corner mode (Student confused, Professor worried); PHYS512 with padlocks on its right edge; CPU and queue dimmed to 0.3.
+**Layout:** AS16 (`address_space_16kb(owner_color=COL["A"])`, 1.6 × 4.4) at (0, 0.1): drawn first as an empty outline
+(regions unfilled, texts and addresses hidden), then revealed piece by piece. Process A (scale 0.7) feet at (−2.6, −0.8).
 
 | # | Narration | On screen / animation |
 |---|---|---|
-| 1 | "So the OS needs a better idea. Not raw memory, but an *easy-to-use picture* of memory, one for each program." | PHYS512 shrinks away. A single translucent copy of a column (`make_translucent`) appears floating above each of the three process creatures (A, B, C) in the right half: three private columns, small. |
-| 2 | "We call this abstraction the **address space**." | Term unveil *address space*. The three small columns merge into one, which glides to center-left and grows to the full AS16 column (empty cells, addresses "0KB" ... "16KB" writing in). |
-| 3 | "It is the running program's view of memory in the system, and understanding it is the key to understanding how memory is virtualized." | A coral eye icon (Process A looking at the column) + the label "A's view" under the column (DIM, small). Pause 1 s. |
-| 4 | "What's in it? Everything the program needs. The **code**:" | Student → curious. The top region of AS16 is highlighted ("code") and a mini instruction list (3 grey lines) writes in beside it. |
-| 5 | "the instructions have to live in memory somewhere." | The instruction lines drop into the top region (`Transform` into the region's cell). The label "code" stays. |
-| 6 | "And two more things we'll get to in a second." | Two faint dashed ghost regions (heap, stack) pulse with "?" under the free region; Professor → explaining. |
-| 7 | "Let's use a tiny example. Sixteen kilobytes of address space." | Addresses highlight "0KB" and "16KB"; a bracket (`Brace`) with the label "16KB" on the right of the column. |
-| 8 | "The book uses tiny examples because the math is easier." | A tiny label "tiny on purpose" (DIM) fades in beside the column, then out. |
-| 9 | "The code sits at the top, starting at address zero and packed into the first kilobyte. Code is static, so we know it won't need any more room." | The code region fills `MEM_COLOR` from 0 to 1KB (bracket "1KB" on the left); a small "static" tag with a lock (`Padlock` open→closed) appears; Student nods. |
+| 1 | "So the OS needs a better idea." | PHYS512, padlocks, CPU, queue, A, B, C `FadeOut`. Professor → explaining. Student → curious. |
+| 2 | "Not raw memory, but an *easy-to-use picture* of memory, one for each program." | AS16's outline (coral frame) `Create`s at center (stays → hand-off). Process A `FadeIn` at its left (stays → hand-off; out S10 #1). |
+| 3 | "We call this abstraction the address space." | Term unveil: *address space*. |
+| 4 | "It is the running program's view of memory in the system, and understanding it is the key to understanding how memory is virtualized." | A coral dotted "view" line from A to the column (out: #5). |
+| 5 | "What's in it? Everything the program needs. The code: the instructions have to live in memory somewhere." | View line `FadeOut`. The code region fills and "code" writes. |
+| 6 | "And two more things we'll get to in a second." | Heap and stack regions flash faintly (no labels yet). |
+| 7 | "Let's use a tiny example. Sixteen kilobytes of address space." | "0KB" and "16KB" write. |
+| 8 | "The book uses tiny examples because the math is easier. The code sits at the top, starting at address zero and packed into the first kilobyte." | "1KB" writes; the code region `Indicate`s. |
+| 9 | "Code is static, so we know it won't need any more room." | A small bracket on the code region's right side with "fixed" (font 18) (out: S10 #1). |
 
-**Characters:** Student (curious), Professor (explaining).
-**Ends with:** AS16 column with only the code region filled, ghost heap/stack hints, term strip *address space*.
-**Implementation notes:** Figure 13.3 adapted. Remove the word "view" labels before S10 writes new labels (fade "A's view" and "tiny on purpose" at the end of the scene). Row 8's label never exceeds 3 words.
+**Element ledger:**
+| Element | In | Out | Exit |
+|---|---|---|---|
+| S08 stage | S08 | #1 | `FadeOut` |
+| AS16 (A-owned) | #2, revealed #5–#8 | stays → hand-off | — |
+| Process A | #2 | stays → hand-off (out S10 #1) | — |
+| View line | #4 | #5 | `FadeOut` |
+| "fixed" bracket | #9 | stays → hand-off (out S10 #1) | — |
+
+**Characters:** Professor worried → explaining; Student confused → curious.
+**Bridge:** "Or to touch the OS's own memory" → "So the OS needs a better idea."
+**Ends with:** badge; hosts in corner mode (Student curious, Professor explaining); AS16 at (0, 0.1) with code filled and addresses 0KB, 1KB, 16KB (heap, free, stack drawn but unlabeled; free hatching hidden); A at its left; "fixed" bracket on the code region.
+**Implementation notes:** Figure 13.3. AS16's parts (`cells` fills, `texts`, `addresses`, `hatch`, `brk`, `free_plate`) start hidden.
 
 ### S10 — Stack and heap   (beats: B07, first half) · ~0:45
-**Purpose:** what the stack and the heap are, one at a time.
-**Starts with:** S09 end state.
-**Layout:** AS16 stays at center-left (−1.4, 0.2). A mini C panel (`Code`, font 16, 4.2 wide) at the right (3.2, 0.9). Characters in corners.
+**Purpose:** what the stack and the heap are for.
+**Starts with:** badge; hosts in corner mode (Student curious, Professor explaining); AS16 at (0, 0.1) with code filled and addresses 0KB, 1KB, 16KB (heap, free, stack drawn but unlabeled; free hatching hidden); A at its left; "fixed" bracket on the code region.
+**Layout:** AS16 slides to (−1.6, 0.1). Code panel (`CodeWalker`, font 18) at (2.6, 0.9):
+`int main() {` / `  int x = 3;` / `  int *p = malloc(4);` / `}`. Variable boxes (0.35, mono) "x" and "p".
 
 | # | Narration | On screen / animation |
 |---|---|---|
-| 1 | "You said two more things." | Student → curious (look at the column). Ghost regions pulse. |
-| 2 | "The **stack** keeps track of where the program is in the function call chain." | Term note *stack* (slides into the dock, no veil). The bottom region (15KB–16KB) of AS16 fills a darker `MEM_COLOR` with label "stack". On the code panel `f(){ g(); }` the highlight bar walks f → g. |
-| 3 | "It holds local variables, arguments, and return values," | Three tiny cards ("x", "arg", "ret") drop into the stack region as stacked frames. |
-| 4 | "and it grows and shrinks as functions call and return." | When `g()` returns, one frame pops out (`FadeOut` + shift down), then a new one pushes. |
-| 5 | "The **heap** is for dynamically allocated memory:" | Term note *heap* (slides into the dock, no veil). The region just under the code (1KB–2KB) fills lighter `MEM_COLOR`, label "heap". |
-| 6 | "what you get from `malloc()` in C, or `new` in C++ or Java." | The code panel shows `p = malloc(100);` (highlight bar); a small block (the allocation, tinted) slides into the heap region labeled "p". |
-| 7 | "The program asks for it, the program is responsible for it." | The block gets a tiny "you!" hand-pointer: `hand` icon pointing to it. Student → neutral. |
+| 1 | "You said two more things." | A and the "fixed" bracket `FadeOut`. AS16 slides to (−1.6, 0.1). Code panel `FadeIn` at the right (stays → hand-off; out S11 #1). |
+| 2 | "The stack keeps track of where the program is in the function call chain." | Term note: *stack*. Stack region fills, "stack" writes; "15KB" writes. |
+| 3 | "It holds local variables, arguments, and return values, and it grows and shrinks as functions call and return." | Bar on line 2 (stays → hand-off, moves in #4); box "x" flies from line 2 into the stack (stays → hand-off; out S11 #1). |
+| 4 | "The heap is for dynamically allocated memory: what you get from `malloc()` in C, or `new` in C++ or Java." | Term note: *heap*. Bar moves to line 3. Heap region fills, "heap" writes; "2KB" writes; the free region's label, hatching and break mark fade in. |
+| 5 | "The program asks for it, the program is responsible for it." | Box "p" flies from line 3 into the heap (stays → hand-off; out S11 #1). |
 
-**Characters:** Student (curious → neutral), Professor (explaining).
-**Ends with:** AS16 with code (top, 0–1KB), heap (1–2KB), free (hatched), stack (15–16KB) and the code panel; term strip *heap*.
-**Implementation notes:** frames of the stack are 0.35-high rounded rectangles clipped to the stack region. The call chain `f → g` code is 3 lines (`void f(){ g(); }`, `void g(){ int x; }`, `main`). Fade the old region labels' "?" ghosts before filling.
+**Element ledger:**
+| Element | In | Out | Exit |
+|---|---|---|---|
+| A, "fixed" bracket | S09 | #1 | `FadeOut` |
+| Code panel + bar | #1, #3 | stays → hand-off (out S11 #1) | — |
+| Docked terms "stack", "heap" | #2, #4 | + 2 s | fade by themselves |
+| Boxes "x", "p" | #3, #5 | stays → hand-off (out S11 #1) | — |
 
-### S11 — Opposite ends   (beats: B07, second half) · ~0:45
-**Purpose:** why heap and stack sit at opposite ends and grow toward each other; honest caveats.
-**Starts with:** S10 end state.
-**Layout:** code panel fades. AS16 slides to center (0, 0.2) and the free region's DIM hatching shows the shared space. Two arrows: one under the heap pointing down (↓, `MEM_COLOR` light), one above the stack pointing up (↑, `MEM_COLOR` dark).
+**Characters:** Student curious; Professor explaining.
+**Bridge:** "two more things we'll get to in a second" → the Student: "You said two more things."
+**Ends with:** badge; hosts in corner mode (Student curious, Professor explaining); AS16 at (−1.6, 0.1) complete (all regions and addresses); code panel at (2.6, 0.9) with the bar on line 3; "x" in the stack, "p" in the heap.
 
-| # | Narration | On screen / animation |
-|---|---|---|
-| 1 | "Both of these grow and shrink while the program runs, so where do we put them?" | Code panel `FadeOut`; AS16 centers. Student → curious. Two "?" glyphs hover above the heap and stack. |
-| 2 | "At opposite ends." | The two arrows draw: down from the heap's bottom edge, up from the stack's top edge. |
-| 3 | "The heap starts just after the code, at one kilobyte, and grows down." | The heap region extends downward by two steps (each 0.3, a small `malloc` bubble per step); a "1KB" tick on its top edge. |
-| 4 | "The stack starts at the bottom, at sixteen kilobytes, and grows up." | The stack region extends upward by two steps; a "16KB" tick at its base. |
-| 5 | "Each has room to grow, and the free space in the middle is shared." | A double-headed arrow across the hatched free region, with a tiny "(free)" label; both regions shrink back to starting size (`Transform`). |
-| 6 | "One honest note. This layout is a convention." | Professor → worried. The arrows blink; a small `AsideCard` slides in from the right: "A convention" (title "NOTE"). |
-| 7 | "You could arrange things differently, and when we get to threads, several stacks will have to share one address space, so this neat picture will stop working." | The card's body shows two extra stack slabs jammed into the free region with a red `x_mark` ("threads: later", tiny `ep_tag("→ Ep. 26")`). |
-| 8 | "And real programs hold other things too, like statically initialized variables. We're ignoring those for now." | The card text swaps to "…and more (ignored)"; the card `slide_out`s. Pause 1 s. |
-
-**Characters:** Student (curious), Professor (explaining → worried → explaining).
-**Ends with:** the final AS16 column, centered at (0, 0.2), with code, heap, stack, free, the growth arrows, and the addresses.
-**Implementation notes:** this is the canonical AS16 pose that later episodes reuse. Fade the card's old text before the new row 8 text lands (same slot).
-
-### S12 — The lie   (beats: B08) · ~1:10
-**Purpose:** show that the private column is not where the program really lives; pose the crux.
-**Starts with:** S11 end state.
-**Layout:** AS16 shifts to the left third (−4.0, 0.2) and shrinks (scale 0.8). PHYS512 comes back at the right (3.3, 0.1). Characters in corners.
+### S11 — Opposite ends   (beats: B07, second half) · ~0:50
+**Purpose:** heap and stack grow toward each other; the layout is a convention.
+**Starts with:** badge; hosts in corner mode (Student curious, Professor explaining); AS16 at (−1.6, 0.1) complete (all regions and addresses); code panel at (2.6, 0.9) with the bar on line 3; "x" in the stack, "p" in the heap.
+**Layout:** AS16 slides back to (0, 0.1); growth arrows inside the free region.
 
 | # | Narration | On screen / animation |
 |---|---|---|
-| 1 | "Now the twist. When we describe this address space, we are describing an *abstraction*." | Student → curious. AS16 slides left, shrinks; a label "A's address space" (DIM, below the column, coral) writes in. |
-| 2 | "The program is not really in memory at addresses zero through sixteen kilobytes." | The "0KB…16KB" labels flash; a red dashed `x_mark` hovers over the row "0KB" ("not here"). |
-| 3 | "It's loaded at some arbitrary physical address." | PHYS512 `FadeIn`s on the right with all processes (OS, C, B, A) in place. |
-| 4 | "Look at the 512-kilobyte machine again. Process A is not at zero. It sits at three hundred and twenty kilobytes." | A's 64KB slice pulses coral; the address label "320KB" is circled (`Circumscribe`). Then a translucent copy of the AS16 column lifts off the left column, shrinks (to the slice's size) and **lands on A's slice** at 320KB (`PacketFly`-style arc, 1.5 s). |
-| 5 | "B and C are elsewhere. And yet every one of them believes its own memory starts at zero." | Two other translucent copies (mint and gold) land on B's and C's slices. Above each slice a little "0" tag appears in the process color (three "0" tags at different heights). Student's thought bubble: **"0?"**. Pause 1 s. |
-| 6 | (pause 0.5 s) | Everything `FadeOut` except the badge. |
-| 7 | "THE CRUX: How can the OS build this abstraction of a private, potentially large address space for multiple running processes (all sharing memory) on top of a single, physical memory?" | `CruxCard` (accent `VIRT`, question as written) `.write()` at center, hold 3 s, then `.dock()` to the strip at y = 3.0 (the question trimmed to the strip). Professor → thinking. |
-| 8 | (hold) | The diagram returns under the strip: AS16 (left, scale 0.8) and PHYS512 (right) with the landed copies, as at the end of row 5. |
+| 1 | "Both of these grow and shrink while the program runs, so where do we put them?" | Code panel, bar, "x" and "p" `FadeOut`. AS16 slides to (0, 0.1). |
+| 2 | "At opposite ends." | Heap and stack regions `Indicate` together. |
+| 3 | "The heap starts just after the code, at one kilobyte, and grows down." | "1KB" `Indicate`s; `grow_heap(0.35)`; the heap's arrow appears under it (stays → hand-off). |
+| 4 | "The stack starts at the bottom, at sixteen kilobytes, and grows up." | "16KB" `Indicate`s; `grow_stack(0.35)`; the stack's arrow appears above it (stays → hand-off). |
+| 5 | "Each has room to grow, and the free space in the middle is shared." | Free region pulses. |
+| 6 | "One honest note. This layout is a convention. You could arrange things differently," | Professor → explaining. Student → neutral. |
+| 7 | "and when we get to threads, several stacks will have to share one address space, so this neat picture will stop working." | A dashed ghost block "stack 2" appears inside the free region, left of the arrows (out: #8); `ep_tag("threads → Ep. 26")` right of the column at (2.2, −0.6) (out: #8). |
+| 8 | "And real programs hold other things too, like statically initialized variables. We're ignoring those for now." | Ghost and tag `FadeOut`. |
 
-**Characters:** Student (curious → confused), Professor (explaining → thinking).
-**Ends with:** crux strip docked at y = 3.0; AS16 at left, PHYS512 at right with A, B and C copies landed; "0" tags fade out.
-**Implementation notes:** the central image of the series' memory arc: a *translucent copy that flies*. `make_translucent` copy of AS16, `Succession(MoveAlongArc, ScaleToFit)`. For the crux card, remember the strip must be ≤ 8.2 wide: pass the book's wording through `CruxCard` (it docks with font 24). Crux text here is a verbatim of the book. Row 7 narration is spoken once; the card appears under the Professor's line, not separately.
+**Element ledger:**
+| Element | In | Out | Exit |
+|---|---|---|---|
+| Code panel, bar, "x", "p" | S10 | #1 | `FadeOut` |
+| Growth arrows | #3, #4 | stays → hand-off (out S12 #1) | — |
+| Ghost stack + ep_tag | #7 | #8 | `FadeOut` |
 
-### S13 — A virtual address   (beats: B09, first half) · ~0:45
-**Purpose:** a load from address 0 is a **virtual address**; the data really sits at 320KB.
-**Starts with:** S12 end state (the A copy stays; B and C copies fade first).
-**Layout:** A's AS16 at left (−4.0, 0.2); PHYS512 at right (3.3, 0.1); a CPU chip at the center (0, 1.4) scale 0.7 with A running. A small `Code` line `load 0` (MONO, font 22) above A's column.
+**Characters:** Professor explaining; Student curious → neutral.
+**Bridge:** "the program is responsible for it" → "Both of these grow and shrink…"
+**Ends with:** badge; hosts in corner mode (Student neutral, Professor explaining); AS16 at (0, 0.1) (heap and stack grown 0.35 each) with both growth arrows.
+**Implementation notes:** arrows from `AddressSpace.region_arrows()`, built after each growth so they sit at the new edges. The addresses stay at their original marks (they label the starting layout).
 
-| # | Narration | On screen / animation |
-|---|---|---|
-| 1 | "Here is what that means in practice. Process A runs a load from address zero." | B and C's copies fade. The `Code` line "load 0" appears next to the CPU; a coral arrow leaves the CPU and enters the "0KB" row of A's column; the cell glows. |
-| 2 | "We call this a **virtual address**." | Term unveil *virtual address*. The arrow's head carries a small tag "virtual 0" (coral, MONO). |
-| 3 | "It is what the program sees." | The eye icon + "A sees: 0" highlight under the column. |
-| 4 | "But the data isn't at physical address zero. That's where the OS lives." | The arrow continues across the center toward PHYS512's top (0KB) and bounces off the red OS slice with a small "no!" shake (`x_mark`; Student → confused). |
-| 5 | "The OS, together with some help from the hardware, makes sure the load goes to physical address three hundred and twenty kilobytes, where A really is." | A `KernelToken` and a small gear (`GearPair`, scale 0.4) appear at the middle of the arrow; the arrow bends smoothly down and lands on A's slice at 320KB, the cell glows coral; a "physical 320KB" tag appears (MONO, DIM). Pause 1 s. |
-
-**Characters:** Student (curious → confused), Professor (explaining).
-**Ends with:** the bent arrow from virtual 0 to physical 320KB with the OS+hardware badge; term strip *virtual address*.
-**Implementation notes:** the bend is a `CubicBezier` path drawn in two segments (so the arrow can bounce, then reroute). Translation is only *hinted* (gear, badge); the mechanism is 15's job. Fade "load 0" and the eye label at the end of the scene.
-
-### S14 — Virtualizing memory   (beats: B09, second half) · ~0:35
-**Purpose:** name it, tie it to the peach and the two `mem` programs.
-**Starts with:** S13 end state.
-**Layout:** arrow and badge stay. The **Illusion split** is *not* used (the picture is the split already). Callback props at the bottom center.
+### S12 — The lie   (beats: B08) · ~1:15
+**Purpose:** the address space is an abstraction; A really sits at 320KB; the crux.
+**Starts with:** badge; hosts in corner mode (Student neutral, Professor explaining); AS16 at (0, 0.1) (heap and stack grown 0.35 each) with both growth arrows.
+**Layout:** AS16 moves to (−3.4, 0.0), scale 0.8. PHYS512 at (3.0, 0.0), scale 0.8. Crux card (width 10) at (0, 0.3) once the columns have left.
 
 | # | Narration | On screen / animation |
 |---|---|---|
-| 1 | "When the OS does this, we say it is **virtualizing memory**." | Term unveil *virtualizing memory*. |
-| 2 | "The program thinks it is loaded at a particular address, with a potentially huge space." | A's column grows taller and fades at the bottom (a "..." tail) to hint "huge"; a thought bubble over A: a cloud with a tall column. |
-| 3 | "The reality is quite different. This is the key to every modern computer system." | The thought bubble pops; the real, small slice on PHYS512 pulses coral. Professor → proud. |
-| 4 | "Same trick as the peach! One real thing, many pretend ones." | Student → excited, bubble **"Peach!"**. A small `Peach` (scale 0.5) hops between the two columns; three translucent `virtual_copy` peaches appear above A, B, C's columns, one real peach below. |
-| 5 | "And the same as the two `mem` programs that both printed `0x200000`: same address, different bytes underneath. Remember that one?" | The peaches fade. Two mini terminal lines at the bottom (MONO, 20): "PID 24113: 0x200000", "PID 24114: 0x200000". Each line's arrow points to a different slice on PHYS512 (coral and mint). Pause 1 s. |
+| 1 | "Now the twist. When we describe this address space, we are describing an *abstraction*." | Growth arrows `FadeOut`. AS16 moves to (−3.4, 0.0), scale 0.8 (stays; out #5). |
+| 2 | "The program is not really in memory at addresses zero through sixteen kilobytes. It's loaded at some arbitrary physical address." | PHYS512 `FadeIn` at (3.0, 0.0), scale 0.8 (out: #5). |
+| 3 | "Look at the 512-kilobyte machine again. Process A is not at zero. It sits at three hundred and twenty kilobytes." | "320KB" `Indicate`s. A translucent copy of AS16 lifts off, arcs right and shrinks onto A's slice (`memory_copy_fly`); it stays there (out: #5). Student → surprised. |
+| 4 | "B and C are elsewhere. And yet every one of them believes its own memory starts at zero." | B's and C's slices `Indicate` in turn; at each, a tiny mono "0" tag flashes at the slice's right edge and fades in the same row. |
+| 5 | "So here is the crux of it: How do you virtualize memory?" | Landed copy, AS16 and PHYS512 `FadeOut`. The crux card writes at (0, 0.3) (`say_crux`). |
+| 6 | "How can the OS build a private, potentially large address space for many running processes, all sharing one physical memory?" | The card's subtitle fades in; then the card docks to the strip at y = 3.0 (stays → hand-off). |
 
-**Characters:** Student (excited), Professor (proud).
-**Ends with:** the two-column picture, bent arrow; all callbacks faded; term strip *virtualizing memory*.
-**Implementation notes:** peaches via `Peach.virtual_copy`. The `mem` terminal lines are `Text` in `MONO_FONT`, not a full Terminal.
+**Element ledger:**
+| Element | In | Out | Exit |
+|---|---|---|---|
+| Growth arrows | S11 | #1 | `FadeOut` |
+| AS16 | S09 | #5 | `FadeOut` |
+| PHYS512 | #2 | #5 | `FadeOut` |
+| Flying/landed copy | #3 | #5 | `FadeOut` |
+| "0" tags | #4 | #4 | `FadeOut` |
+| Crux card → strip | #5 | stays → hand-off (out S18 #1) | — |
 
-### S15 — Transparency   (beats: B10) · ~0:50
-**Purpose:** goal one: the program must not notice the virtualization.
-**Starts with:** S14 end state.
-**Layout:** everything fades, leaving the crux strip and badge. Center: Process A (scale 1.0) at (−2.6, 0.3), a `glass_pane` (a faint vertical pane) at (−0.8, 0.3), and the physical column at the right (2.6, 0.2) scale 0.7. Goals list slot: three icon dots at the bottom, y = −1.6, x = −1.2, 0, 1.2 (empty rings).
+**Characters:** Professor explaining; Student neutral → surprised.
+**Bridge:** "We're ignoring those for now" → "Now the twist."
+**Ends with:** badge; crux strip "How do you virtualize memory?" at y = 3.0; hosts in corner mode (Student surprised, Professor explaining); empty center.
+**Implementation notes:** the book's crux is titled "How to virtualize memory"; the card's subtitle is its question, abridged. `say_crux(card, lead="So here is the crux of it: {q}", dock=True)`.
 
-| # | Narration | On screen / animation |
-|---|---|---|
-| 1 | "So the OS now has a job: virtualize memory, and do it with style. To keep it honest, it needs goals." | The scene clears (`FadeOut`). Three empty rings (goal slots) draw at the bottom: "1", "2", "3". |
-| 2 | "The first is **transparency**." | Term note *transparency* (slides into the dock, no veil). Ring 1 fills `VIRT`. |
-| 3 | "The virtualization should be invisible to the running program." | A (running) faces a wall of columns; a glass pane between A and the machinery becomes more and more transparent (opacity 0.5 → 0.05). |
-| 4 | "The program shouldn't know that memory is virtualized. It should behave as if it has its own private physical memory." | A's thought bubble holds a tidy full column labeled "mine". Behind the pane, the physical column with A, B, C slices stays visible to the viewer only. |
-| 5 | "Behind the scenes, the OS and the hardware do all the work of multiplexing memory among many jobs, and that implements the illusion." | `KernelToken` and `GearPair` appear behind the pane at the physical column; the three slices swap places and are re-mapped (small arrows), A doesn't react. |
-| 6 | "Invisible? I thought \"transparent\" meant you can see everything." | Student → confused. |
-| 7 | "In everyday speech, yes. Here it's the opposite: the illusion must not be *visible* to the program." | Professor → explaining. An `AsideCard` ("ASIDE", body "transparent = unseen") slides in at the right (x = 4.2, y = 0.4); a small eye icon with a slash appears. |
-| 8 | "A transparent window; you don't see the glass." | The aside slides out; the pane flashes, then disappears altogether (`FadeOut`). Pause 1 s. |
-
-**Characters:** Student (confused), Professor (explaining).
-**Ends with:** A with its thought-bubble column; machinery at right; goal ring 1 filled; term strip *transparency*.
-**Implementation notes:** `glass_pane` from `p05_icons`. Fade the aside before row 8 text lands in the same area; keep aside body ≤ 4 words.
-
-### S16 — Efficiency   (beats: B11, first half) · ~0:35
-**Purpose:** goal two: fast (time) and small (space), with hardware help.
-**Starts with:** S15 end state.
-**Layout:** A and pane fade. Left (−2.6, 0.5): a `SpeedGauge`. Right (2.4, 0.5): a small column plus a "bookkeeping" side tab. Goal ring 2 at bottom.
+### S13 — A virtual address   (beats: B09, first half) · ~0:50
+**Purpose:** a load from virtual 0 really goes to physical 320KB.
+**Starts with:** badge; crux strip "How do you virtualize memory?" at y = 3.0; hosts in corner mode (Student surprised, Professor explaining); empty center.
+**Layout:** AS16 (A-owned, grown version) at (−3.6, −0.1), scale 0.8 (top at ≈ 1.7). PHYS512 at (3.4, −0.1), scale 0.8.
+CPU (size 0.8) at (0, 1.6) with A (scale 0.45) on it; "load 0" (mono 22) under the CPU at (0, 0.85). Small `GearPair` (0.4) at (0, −0.6).
 
 | # | Narration | On screen / animation |
 |---|---|---|
-| 1 | "Goal two: **efficiency**." | Term note *efficiency* (slides into the dock, no veil). Ring 2 fills `VIRT`. |
-| 2 | "Virtualization should be as fast as possible: not making programs run much slower." | The `SpeedGauge` appears; the needle drops to a slow value and then rises to "fast" (a green mark). A small snail (stopwatch + `x_mark`) for the slow case flashes. |
-| 3 | "And as small as possible: not using too much memory for the structures that make virtualization work." | A Memory column appears at right with a thin tab on its side labeled "tables"; the tab swells and eats the column, then is trimmed back to a sliver. A green tick. |
-| 4 | "To be fast, the OS will lean on hardware, including something called a TLB. We'll get there." | A chip icon (CPU scale 0.5) lights up beside the gauge with the tag "hardware"; a tiny `ep_tag("→ Ep. 19")`. Student → curious; Professor → happy. |
+| 1 | "Here is what that means in practice. Process A runs a load from address zero." | Student → curious. AS16, PHYS512, CPU with A and "load 0" `FadeIn` (all stay → hand-off; out S14 #4). |
+| 2 | "We call this a virtual address. It is what the program sees." | Term unveil: *virtual address*. Then a coral arrow from "load 0" to AS16's top ("0KB") (stays → hand-off). |
+| 3 | "But the data isn't at physical address zero. That's where the OS lives." | A dashed grey arrow from "load 0" toward PHYS512's OS slice, with a red `x_mark` on it (both out: #4). |
+| 4 | "The OS, together with some help from the hardware, makes sure the load goes to physical address three hundred and twenty kilobytes, where A really is." | Dashed arrow and x `FadeOut`. Gears `FadeIn` and spin (stay → hand-off); a coral arrow runs from AS16's top through the gears to A's slice at 320KB (stays → hand-off); the slice `Indicate`s. |
 
-**Characters:** Student (curious), Professor (happy).
-**Ends with:** the gauge, the sliver-tab column, hardware chip, rings 1 and 2 filled; term strip *efficiency*.
-**Implementation notes:** `SpeedGauge` from `p04_icons`. The TLB is not named on screen except in the `ep_tag`; do not show the TLB diagram.
+**Element ledger:**
+| Element | In | Out | Exit |
+|---|---|---|---|
+| AS16, PHYS512, CPU + A, "load 0" | #1 | stays → hand-off (out S14 #4) | — |
+| Arrow load → 0KB | #2 | stays → hand-off (out S14 #4) | — |
+| Dashed arrow + x | #3 | #4 | `FadeOut` |
+| Gears + translation arrow | #4 | stays → hand-off (out S14 #4) | — |
 
-### S17 — Protection and isolation   (beats: B11, second half) · ~0:45
-**Purpose:** goal three, protection (callback to S08), and the Isolation principle.
-**Starts with:** S16 end state.
-**Layout:** gauge and column fade. Center (0, 0.4): three cocoons (rounded rects, A coral, B mint, C gold) each holding a small private column. A `KERNEL_COLOR` OS block under them. Ring 3 at the bottom.
+**Characters:** Student surprised → curious; Professor explaining.
+**Bridge:** the crux asks how; "Here is what that means in practice."
+**Ends with:** badge; crux strip; hosts in corner mode (Student curious, Professor explaining); AS16 left, PHYS512 right, CPU with A and "load 0", arrow to 0KB, gears at (0, −0.6) and the translation arrow to 320KB.
+**Implementation notes:** the translation arrow is two segments (AS16 top-right → gears, gears → A slice left edge) like 12's S06.
 
-| # | Narration | On screen / animation |
-|---|---|---|
-| 1 | "Goal three is where we started: protection." | Ring 3 fills `VIRT`. The padlock from S08 returns for a moment as a callback (small, red). |
-| 2 | "The OS must protect processes from each other, and itself from them." | The three cocoons draw (one around each private column); the OS block below gets its own cocoon. |
-| 3 | "When a process does a load, a store, or an instruction fetch, it must not be able to touch anything outside its own address space." | B's arrow (load / store / fetch labels cycle) tries to leave its cocoon toward A's and the OS's; each attempt bounces back off the cocoon wall with a spark; a `ShieldGate`-style shake. |
-| 4 | "That gives us a principle we'll use all through the book: **isolation**." | Term note *isolation* (slides into the dock, no veil). |
-| 5 | "If two things are properly isolated, one can fail without hurting the other." | B's cocoon goes red (B → `zombie`, a crash glyph); A and C stay untouched, their cocoons calm green rings. A TipCard ("THE PRINCIPLE OF ISOLATION", body "One can fail. The other doesn't.") slides in from the right. |
-| 6 | "Each process should run in its own little cocoon, safe from faulty or malicious neighbors." | The tip card slides out; the three cocoons pulse once together. Student → excited (a short nod); Professor → proud. |
-
-**Characters:** Student (curious → excited), Professor (explaining → proud).
-**Ends with:** three cocoons (B's repaired), rings 1, 2, 3 filled; term strip *isolation*.
-**Implementation notes:** microkernels are cut (see script). The tip card body is ≤ 8 words. Fade the callback padlock before the cocoons draw.
-
-### S18 — Every address is virtual   (beats: B12) · ~1:00
-**Purpose:** payoff of the cold open: the three printed addresses live in the *virtual* column; "if you can print it, it's virtual".
-**Starts with:** S17 end state.
-**Layout:** everything fades but the badge and strip. Left (−3.6, 0.3): the Terminal from S01 with the three lines (scaled to 0.7). Right (2.6, 0.2): a **tall virtual column** (AS16 canonical look, scale 1.0), top label "0x0" (code is near 0 in the picture), bottom label "the far end".
+### S14 — Virtualizing memory   (beats: B09, second half) · ~0:45
+**Purpose:** name the whole trick (**virtualizing memory**); callbacks to the peach and the two `mem` programs.
+**Starts with:** badge; crux strip; hosts in corner mode (Student curious, Professor explaining); AS16 left, PHYS512 right, CPU with A and "load 0", arrow to 0KB, gears at (0, −0.6) and the translation arrow to 320KB.
+**Layout:** after #4 the stage is cleared; callbacks at center: `Peach` (0.5) at (−1.6, 0.6) with two translucent copies,
+two mini terminals (2.6 × 0.9, mono 18) at (2.0, 1.0) and (2.0, −0.2), each printing "0x200000".
 
 | # | Narration | On screen / animation |
 |---|---|---|
-| 1 | "Back to the program from the start. Here are the three addresses it printed on a 64-bit Mac." | The terminal returns with the three lines (MONO). The virtual column draws at right, its regions already labeled (code / heap / stack). |
-| 2 | "Code: `0x1095afe50`." | The first line highlights; an arrow arcs from it to the code region (top of the column); a pin lands. |
-| 3 | "Heap: `0x1096008c0`." | Second line highlights; an arrow to the heap region, just under the code; pin. |
-| 4 | "Stack: `0x7fff691aea64`." | Third line highlights; its arrow travels far down to the stack, the very bottom; pin. |
-| 5 | "Look at the order. Code comes first. Then the heap. And the stack is all the way at the other end of this big virtual space, just like our picture." | The three pins light in order (1, 2, 3); a zig-zag on the long arrow to the stack, showing the big gap. Student → excited. |
-| 6 | "And now you know the twist. All of them are virtual addresses." | The "FICTION"/stamp from S01 returns as a stamp reading "VIRTUAL" on each terminal line, one after another (0.3 s apart); the cracks from S01 do not return. |
-| 7 | "If you can print it, it's virtual." | Professor → proud. The terminal lines gain the tag "virtual" (`USER_COLOR`). |
-| 8 | "Only the OS, with the hardware, knows where the bytes really are. So never forget: an address your program shows you is an illusion of how things are laid out in memory." | A shy PHYS512 (scale 0.5, 30% opacity) fades in at the lower right with the OS badge on it, and "the OS knows" label; an `AsideCard` ("ASIDE", body "Every address you see is virtual") slides in at the left and out. Pause 1 s. |
+| 1 | "When the OS does this, we say it is virtualizing memory." | Term unveil: *virtualizing memory*. |
+| 2 | "The program thinks it is loaded at a particular address, with a potentially huge space." | AS16 `Indicate`s. |
+| 3 | "The reality is quite different." | PHYS512 `Indicate`s. |
+| 4 | "This is the key to every modern computer system." | The whole stage (AS16, PHYS512, CPU, A, "load 0", arrows, gears) `FadeOut`. |
+| 5 | "Same trick as the peach! One real thing, many pretend ones." | Student → excited. The peach `FadeIn`, then two translucent peach copies pop out of it (all out: #7). |
+| 6 | "And the same as the two `mem` programs that both printed `0x200000`: same address, different bytes underneath." | Professor → proud. The two mini terminals `FadeIn` with "0x200000" each (out: #7). |
+| 7 | "Remember that one?" | Peach, copies and terminals `FadeOut`. |
 
-**Characters:** Student (excited), Professor (proud).
-**Ends with:** terminal (three tagged lines) and the virtual column with three pins; faint physical column; term strip *isolation* is replaced by nothing (clear it).
-**Implementation notes:** the same addresses as S01 (copy exactly). Fade the S01-style stamp before the aside enters. Call `terms.clear()` at the end of the scene so the recap is clean.
+**Element ledger:**
+| Element | In | Out | Exit |
+|---|---|---|---|
+| S13 stage | S13 | #4 | `FadeOut` |
+| Peach + 2 copies | #5 | #7 | `FadeOut` |
+| Mini terminals ×2 | #6 | #7 | `FadeOut` |
 
-### S19 — Recap   (beats: B13) · ~0:30
-**Purpose:** five takeaways as one list.
-**Starts with:** S18 end state.
-**Layout:** the stage clears. A numbered list at left (−5.4 .. 1.0), font 30; one icon per line at x = 4.0 (y = 1.8, 0.8, −0.2, −1.2, −2.2), clear of the corner characters (x = ±5.8). Characters look at the list.
+**Characters:** Student curious → excited; Professor explaining → proud.
+**Bridge:** the load went to 320KB → "When the OS does this, we say…"
+**Ends with:** badge; crux strip; hosts in corner mode (Student excited, Professor proud); empty center.
 
-| # | Narration | On screen / animation |
-|---|---|---|
-| 1 | "What do we carry out of this episode?" | Everything `FadeOut`. Header "The address space" in `VIRT`, font 34, `Write` at (−3.4, 2.4) (inside the content zone, y ≤ 2.55). |
-| 2 | "One: early machines had one program in memory, and nothing to hide." | Line 1 `Write`s: "1. One program, no illusions". Icon: the early column (OS + program). |
-| 3 | "Two: sharing memory made protection a problem." | Line 2: "2. Sharing needs protection". Icon: red padlock. |
-| 4 | "Three: the OS's answer is the address space, a private, easy picture of memory, with code, heap and stack." | Line 3: "3. Address space: code, heap, stack". Icon: AS16 mini. |
-| 5 | "Four: virtualizing memory means a virtual address is not a physical one." | Line 4: "4. Virtual is not physical". Icon: the bent arrow 0 → 320KB. |
-| 6 | "Five: the goals are transparency, efficiency, and protection." | Line 5: "5. Transparent, efficient, protected". Icon: three filled rings. Hold 1.5 s. |
-
-**Characters:** both neutral, looking at the list.
-**Ends with:** full recap list and five icons; badge fades.
-**Implementation notes:** same layout as 04's S21 and 11's S09. Total text ≈ 22 words including header; each line ≤ 6 words.
-
-### S20 — Teaser   (beats: B14) · ~0:25
-**Purpose:** hook into 14: how a program *asks* for memory.
-**Starts with:** S19 end state.
-**Layout:** characters to dialogue mode (Student (−2.6, −1.2), Professor (2.6, −1.2) flipped). AS16 canonical column center-top (0, 1.2) scale 0.7.
+### S15 — Goal one: transparency   (beats: B10) · ~0:55
+**Purpose:** the program must not notice the virtualization.
+**Starts with:** badge; crux strip; hosts in corner mode (Student excited, Professor proud); empty center.
+**Layout:** goal rings (see Persistent assignments). Process A (scale 0.9) feet at (−2.6, −0.6); `glass_pane(width=0.25, height=2.2)` upright at (−1.2, 0.3);
+PHYS512 scale 0.55 at (2.4, 0.4) (A, B, C slices initially empty).
 
 | # | Narration | On screen / animation |
 |---|---|---|
-| 1 | "So my program thinks it has a big private memory. But how does it *ask* for more? Where does `malloc()` get it?" | The recap `FadeOut`s. Characters glide to dialogue mode. AS16 `FadeIn` with the heap region; Student → curious; a bubble: **"malloc(?)"** above his head. |
-| 2 | "That's the next question. How a program talks to this memory: `malloc()` and `free()`, and the mistakes that come with them." | Professor → happy. The heap grows (`malloc`), then one block flashes and a small bug glyph (a red "!" ) hops out of it. |
-| 3 | "And after that, the real trick: how a virtual address becomes a physical one." | The bent arrow 0 → 320KB from S13 draws faintly across the column to a tiny PHYS512 at the right (30% opacity). |
-| 4 | (end card) | `FadeOut` everything (0.5 s). End card: "Next: 14 · Memory API" in `TEXT` with a `VIRT` dot (`ep_tag` style). Hold 2 s. |
+| 1 | "So the OS now has a job: virtualize memory, and do it with style." | Three empty goal rings `Create` at the bottom (stay → hand-off). Professor → explaining. |
+| 2 | "To keep it honest, it needs goals. We'll meet them again and again. The first is transparency." | Term note: *transparency* (on the word). Ring 1 gets an eye icon (`EyeIcon` 0.3, closed lids) and "transparency" under it (stay → hand-off). |
+| 3 | "The virtualization should be invisible to the running program." | A, the glass pane and the small PHYS512 `FadeIn` (all out: S16 #1). |
+| 4 | "The program shouldn't know that memory is virtualized. It should behave as if it has its own private physical memory." | The pane fades to opacity 0.15. |
+| 5 | "Behind the scenes, the OS and the hardware do all the work of multiplexing memory among many jobs, and that implements the illusion." | PHYS512's A, B, C slices fill one by one. |
+| 6 | "Invisible? I thought "transparent" meant you can see everything." | Student → confused. |
+| 7 | "In everyday speech, yes. Here it's the opposite: the illusion must not be *visible* to the program. A transparent window; you don't see the glass." | The pane flashes once to full, then fades to 0.05. A → happy-looking (running). A green tick lands in ring 1 (stays → hand-off). |
 
-**Characters:** Student (curious), Professor (happy).
-**Ends with:** end card.
-**Implementation notes:** the end card must match episode 14's slug. The bug glyph is just a small red "!" in a circle (`x_mark` style), no new asset.
+**Element ledger:**
+| Element | In | Out | Exit |
+|---|---|---|---|
+| Goal rings ×3 | #1 | stays → hand-off (out S18 #1) | — |
+| Ring 1 icon + label + tick | #2, #7 | stays → hand-off (out S18 #1) | — |
+| Docked term "transparency" | #2 | + 2 s | fades by itself |
+| A, pane, small PHYS512 | #3 | stays → hand-off (out S16 #1) | — |
+
+**Characters:** Professor proud → explaining; Student excited → confused.
+**Bridge:** "Remember that one?" closes the callbacks; "So the OS now has a job…"
+**Ends with:** badge; crux strip; hosts in corner mode (Student confused, Professor explaining); goal rings with ring 1 done; A (running) at (−2.6, −0.6), pane at opacity 0.05, small PHYS512 (A, B, C filled) at (2.4, 0.4).
+
+### S16 — Goal two: efficiency   (beats: B11, first part) · ~0:40
+**Purpose:** fast in time, small in space; hardware (TLB) will help.
+**Starts with:** badge; crux strip; hosts in corner mode (Student confused, Professor explaining); goal rings with ring 1 done; A (running) at (−2.6, −0.6), pane at opacity 0.05, small PHYS512 (A, B, C filled) at (2.4, 0.4).
+**Layout:** `SpeedGauge` at (−2.4, 0.8); a small `Memory(cells=6, width=0.9, height=2.2, addresses=False)` at (2.4, 0.5) whose top cell
+is a thin `KERNEL_COLOR` "bookkeeping" sliver; label "bookkeeping" (font 18) left of it.
+
+| # | Narration | On screen / animation |
+|---|---|---|
+| 1 | "Goal two: efficiency." | A, pane and small PHYS512 `FadeOut`. Term note: *efficiency*. Ring 2 gets a mini gauge glyph and "efficiency" (stay → hand-off). Student → curious. |
+| 2 | "Virtualization should be as fast as possible: not making programs run much slower." | Gauge `FadeIn` (out: #5) and fills to 90%. |
+| 3 | "And as small as possible: not using too much memory for the structures that make virtualization work." | The small memory `FadeIn` with its sliver and label (out: #5); the sliver pulses. |
+| 4 | "To be fast, the OS will lean on hardware, including something called a TLB. We'll get there." | `ep_tag("TLB → Ep. 19")` under the gauge (out: #5). |
+| 5 | (pause 0.5 s) | Tick lands in ring 2 (stays → hand-off). Gauge, memory, label, tag `FadeOut`. |
+
+**Element ledger:**
+| Element | In | Out | Exit |
+|---|---|---|---|
+| A, pane, small PHYS512 | S15 | #1 | `FadeOut` |
+| Ring 2 icon + label + tick | #1, #5 | stays → hand-off (out S18 #1) | — |
+| Docked term "efficiency" | #1 | + 2 s | fades by itself |
+| Gauge | #2 | #5 | `FadeOut` |
+| Small memory + sliver + label | #3 | #5 | `FadeOut` |
+| `ep_tag` | #4 | #5 | `FadeOut` |
+
+**Characters:** Student confused → curious; Professor explaining.
+**Bridge:** "you don't see the glass" → "Goal two: efficiency."
+**Ends with:** badge; crux strip; hosts in corner mode (Student curious, Professor explaining); goal rings with rings 1–2 done.
+
+### S17 — Goal three: protection, and isolation   (beats: B11, second part) · ~0:50
+**Purpose:** protection; the principle of isolation.
+**Starts with:** badge; crux strip; hosts in corner mode (Student curious, Professor explaining); goal rings with rings 1–2 done.
+**Layout:** three cocoons (rounded rects 1.4 × 1.9, process-color frames) at x = −2.4, 0, 2.4, y = 0.7, each holding its
+process (scale 0.55). An OS block (`KERNEL_COLOR`, 6.2 × 0.4, "OS") at (0, −0.75).
+
+| # | Narration | On screen / animation |
+|---|---|---|
+| 1 | "Goal three is where we started: protection." | Ring 3 gets a mini `Padlock` and "protection" (stay → hand-off). |
+| 2 | "The OS must protect processes from each other, and itself from them." | Cocoons with A, B, C and the OS block `FadeIn` (out: S18 #1). |
+| 3 | "When a process does a load, a store, or an instruction fetch, it must not be able to touch anything outside its own address space." | B's arm (mint arrow) reaches toward A's cocoon and bounces off its wall, `FadeOut` in the same row; then toward the OS block, bounces, `FadeOut`. |
+| 4 | "That gives us a principle we'll use all through the book: isolation." | Term note: *isolation*. The cocoon frames thicken and glow. |
+| 5 | "If two things are properly isolated, one can fail without hurting the other." | A → zombie inside its cocoon; B and C stay ready (unchanged). |
+| 6 | "Each process should run in its own little cocoon, safe from faulty or malicious neighbors." | The three cocoons pulse once. Tick lands in ring 3 (stays → hand-off). |
+
+**Element ledger:**
+| Element | In | Out | Exit |
+|---|---|---|---|
+| Ring 3 icon + label + tick | #1, #6 | stays → hand-off (out S18 #1) | — |
+| Cocoons + A, B, C + OS block | #2 | stays → hand-off (out S18 #1) | — |
+| Reach arrows | #3 | #3 | `FadeOut` |
+| Docked term "isolation" | #4 | + 2 s | fades by itself |
+
+**Characters:** Professor explaining; Student curious → neutral.
+**Bridge:** "We'll get there" → "Goal three is where we started: protection."
+**Ends with:** badge; crux strip; hosts in corner mode (Student neutral, Professor explaining); rings 1–3 done; cocoons (A zombie, B, C ready) and the OS block.
+
+### S18 — Every address is virtual   (beats: B12) · ~1:05
+**Purpose:** the three printed addresses sit in the code, heap and stack of the virtual address space.
+**Starts with:** badge; crux strip; hosts in corner mode (Student neutral, Professor explaining); rings 1–3 done; cocoons (A zombie, B, C ready) and the OS block.
+**Layout:** the S01 Terminal at scale 0.7, center (−2.6, 0.6). AS16 (no owner, original layout, scale 0.85) at (3.2, 0.0).
+Three thin arrows from the end of each hex number to the matching region's left edge.
+
+| # | Narration | On screen / animation |
+|---|---|---|
+| 1 | "Back to the program from the start." | Rings, cocoons, processes, OS block and the crux strip `FadeOut`. The Terminal (with `./va` and the three lines, no cracks) `FadeIn` at (−2.6, 0.6) (out: S19 #1). |
+| 2 | "Here are the three addresses it printed on a 64-bit Mac. Code: `0x1095afe50`. Heap: `0x1096008c0`. Stack: `0x7fff691aea64`." | Each line `Indicate`s on its number. |
+| 3 | "Look at the order. Code comes first. Then the heap." | AS16 `FadeIn` at the right (out: S19 #1). Arrows from the code line to "code" and from the heap line to "heap" (out: S19 #1). |
+| 4 | "And the stack is all the way at the other end of this big virtual space, just like our picture." | Arrow from the stack line to "stack" (out: S19 #1). |
+| 5 | "And now you know the twist. All of them are virtual addresses." | A small "virtual" stamp lands on each terminal line, right end (out: S19 #1). |
+| 6 | "If you can print it, it's virtual." | Professor → proud. |
+| 7 | "Only the OS, with the hardware, knows where the bytes really are. So never forget: an address your program shows you is an illusion of how things are laid out in memory." | AS16 `Indicate`s. Pause 1 s. |
+
+**Element ledger:**
+| Element | In | Out | Exit |
+|---|---|---|---|
+| Rings, cocoons, OS block, crux strip | S12–S17 | #1 | `FadeOut` |
+| Terminal + lines | #1 | stays → hand-off (out S19 #1) | — |
+| AS16 | #3 | stays → hand-off (out S19 #1) | — |
+| Arrows ×3 | #3, #4 | stays → hand-off (out S19 #1) | — |
+| "virtual" stamps ×3 | #5 | stays → hand-off (out S19 #1) | — |
+
+**Characters:** Professor explaining → proud; Student neutral.
+**Bridge:** "safe from faulty or malicious neighbors" closes the goals; "Back to the program from the start."
+**Ends with:** badge; hosts in corner mode (Student neutral, Professor proud); Terminal (scale 0.7) at (−2.6, 0.6) with three stamped lines; AS16 at (3.2, 0.0); three arrows.
+
+### S19 — Recap   (beats: B13) · ~0:35
+**Purpose:** five takeaways.
+**Starts with:** badge; hosts in corner mode (Student neutral, Professor proud); Terminal (scale 0.7) at (−2.6, 0.6) with three stamped lines; AS16 at (3.2, 0.0); three arrows.
+**Layout:** header "Takeaways" (`VIRT`, 34) at (−3.2, 2.2). Lines left-aligned at x = −4.6, font 26, y = 1.4, 0.6, −0.2, −1.0, −1.8.
+Icons at x = 3.8.
+
+| # | Narration | On screen / animation |
+|---|---|---|
+| 1 | "What do we carry out of this episode?" | Terminal, stamps, arrows, AS16 `FadeOut`. Hosts → neutral. Header writes (stays → hand-off). |
+| 2 | "One: early machines had one program in memory, and nothing to hide." | "1. Early: one program, nothing hidden" + mini OS/program column icon. |
+| 3 | "Two: sharing memory made protection a problem." | "2. Sharing → protection problem" + `Padlock`. |
+| 4 | "Three: the OS's answer is the address space, a private, easy picture of memory, with code, heap and stack." | "3. Address space: code, heap, stack" + mini AS16. |
+| 5 | "Four: virtualizing memory means a virtual address is not a physical one." | "4. Virtual 0 → physical 320KB" + mini arrow glyph "0 → 320KB". |
+| 6 | "Five: the goals are transparency, efficiency, and protection." | "5. Goals: transparent, efficient, protected" + three tiny rings. Hold 1.5 s. |
+
+**Element ledger:**
+| Element | In | Out | Exit |
+|---|---|---|---|
+| S18 stage | S18 | #1 | `FadeOut` |
+| Header, 5 lines, 5 icons | #1–#6 | stays → hand-off (out S20 #1) | — |
+
+**Characters:** both neutral.
+**Bridge:** "an illusion of how things are laid out in memory" → "What do we carry out of this episode?"
+**Ends with:** badge; hosts in corner mode (both neutral); recap header, five lines and five icons.
+
+### S20 — Teaser: malloc   (beats: B14) · ~0:25
+**Purpose:** hook into 14: how does a program ask for memory?
+**Starts with:** badge; hosts in corner mode (both neutral); recap header, five lines and five icons.
+**Layout:** dialogue mode. AS16 (A-owned, scale 0.6, addresses hidden) at (0, 1.0). The Student's speech bubble "malloc(?)" (mono).
+
+| # | Narration | On screen / animation |
+|---|---|---|
+| 1 | "So my program thinks it has a big private memory. But how does it *ask* for more? Where does `malloc()` get it?" | Recap `FadeOut`. Hosts glide to dialogue mode. Student → curious. AS16 `FadeIn` (out: #3); its heap grows a little (`grow_heap(0.25)`). Student's bubble "malloc(?)" (out: #3). |
+| 2 | "That's the next question. How a program talks to this memory: `malloc()` and `free()`, and the mistakes that come with them." | Professor → happy. |
+| 3 | "And after that, the real trick: how a virtual address becomes a physical one." | AS16, bubble, hosts and badge `FadeOut`. End card: `VIRT` dot + "Next: 14 · Interlude: Memory API" (stays → episode end). Hold 2 s. |
+
+**Element ledger:**
+| Element | In | Out | Exit |
+|---|---|---|---|
+| Recap | S19 | #1 | `FadeOut` |
+| AS16 | #1 | #3 | `FadeOut` |
+| Bubble "malloc(?)" | #1 | #3 | `FadeOut` |
+| Hosts, badge | S01/S02 | #3 | `FadeOut` |
+| End card | #3 | stays (episode end) | — |
+
+**Characters:** Student curious; Professor happy.
+**Bridge:** the recap's "the goals are…" → the Student's practical question.
+**Ends with:** the end card alone. (14 opens with a cut.)
 
 ## New assets needed
-- **`ostep_lib/props/p13_addrspace.py`** (auto-imported; canonical shared asset for 13, 14 and 15; the single owner of the memory-arc column look so 14 and 15 reuse it):
-  - `address_space_16kb(owner_color=None, title=None, scale=1.0)`: the canonical AS16 `Memory` (regions code / heap / (free, weight 6) / stack, addresses "0KB","1KB","2KB","15KB","16KB"), with a zigzag "not to scale" break mark on the free region and `hatch_rect` hatching; `.grow_heap(k)`, `.grow_stack(k)` animations (the heap region extends downward, the stack upward, free shrinks); `.region_arrows()` (the two growth arrows); `.set_owner(color)` for the process-color outline.
-  - `physical_512kb(layout=None)`: the Figure 13.2 `Memory` (slices OS / free / C / B / free / A / free), `.slice_of("A")` returning the A slice center, `.land(copy, name)` (a translucent AS16 copy flies and lands on a slice).
-  - `memory_copy_fly(source_column, target_slice, run_time=1.5)`: the arc + shrink animation of S12 (a `Succession` of `ShiftAlongArc` and `ScaleToFit`), reused by 15.
-- **`stamp(text, color, angle)`** helper (rounded rect + rotated text). Local to the scene file is fine; used in S01 and S18.
-- **`cocoon(content, color)`** helper: a rounded rect around a small column with a glossy ring (S17). Local to the scene file.
-- No new character expressions are needed.
-- Existing props verified: `glass_pane`, `SpeedGauge` (`p05_icons`, `p04_icons`), `Padlock`, `Peach`, `Terminal`, `Queue`, `Memory`, `hatch_rect`.
+- **`physical_512kb()`** and **`memory_copy_fly()`** in `ostep_lib/props/p13_addrspace.py` (owner 13): Figure 13.2's column
+  (`Memory` regions OS / free / C / B / free / A / (free, 2), addresses 0KB … 512KB every 64KB incl. the bottom), OS slice
+  `KERNEL_COLOR`, process slices in `PROCESS_COLORS[0..2]`, hatched free slices; `.slice_of(name)` (the slice rect),
+  `.fill_slices()` / an "empty" build option for the S07 reveal; `memory_copy_fly(source, target_rect, run_time)` = a
+  translucent copy that arcs and shrinks onto a slice (returns `(copy, animation)`).
+- `address_space_16kb()` exists (built for 12).
+- Local helpers (`Ostep/Manim/13-vm-intro/common.py`): stamp, crack, cocoon, goal rings, early column, mini terminals, price tag.
+- Reused: Terminal, CodeWalker, Queue, CPU, Disk, `save_slot`, `punch_cards_icon`, `desktop_icon`, `SpeedGauge`, `glass_pane`, `Padlock`, `Peach`, `EyeIcon`, `GearPair`, `ep_tag`.
 
 ## Open questions
-- **Crux placement:** S12 puts the crux after the protection / address-space setup, as in the book. Alternatively, a one-line crux card could follow the cold open. Keep the book's order?
-- **AS16 is not to scale** (free region compressed to 6 weight units). Is a visible "break" mark enough, or should the free region be drawn at its true 13KB height (code and stack would be thin, ~0.27 each)?
-- **S18 stack address** (`0x7fff691aea64`) is much larger than the heap's. In the drawing the stack sits at "the far end"; I do not draw a numeric axis. OK?
-- **Student "worried"** does not exist, so S13 row 4 uses `confused`. Same workaround as the script.
-- **Term count:** eleven term highlights in 11 minutes. If that feels heavy, *stack* and *heap* could share one highlight, and *transparency/efficiency* could be written in the goal rings instead.
-- **Episode 12** (dialogue) was not available when this was written; callbacks to it are limited to the overview (01-03) peach and `mem` examples. Please check the 12 script for any overlap in the cold open.
+- **Crux wording:** the card shows the book's crux title as a question ("How do you virtualize memory?") with the full
+  crux question (abridged) as the read-aloud subtitle, so the docked strip stays one short line.
+- **S06 swap** shows only a part of the slow second swap (three blocks) before cutting away; fine?
+- **AS16 is not to scale** (break mark on free).
+- **Goal rings (S15–S17)** are the only element that persists over three scenes besides the chrome; they leave in S18.
+- **Student "worried"** does not exist; S08 uses `confused`.

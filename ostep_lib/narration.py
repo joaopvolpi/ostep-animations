@@ -110,6 +110,11 @@ class NarratedScene(Scene):
         fb = None if b is None else {id(x) for x in b.get_family()}
         self._allowed_overlaps = getattr(self, "_allowed_overlaps", []) + [(fa, fb)]
 
+    def allow_bounce(self, character, why=""):
+        """Declare a deliberate back-and-forth of ``character`` (a hop in and out, a shake) so the
+        ``[bounce]`` check never reports it.  ``why`` documents the intent."""
+        self._allowed_bounces = getattr(self, "_allowed_bounces", set()) | {id(character)}
+
     def _layout_sample(self, mid_play=False):
         """Debug (env OSTEP_CHECK=1): the shape-aware overlap check (``ostep_lib/layout.py``)."""
         from .layout import OverlapTracker
@@ -169,11 +174,54 @@ class NarratedScene(Scene):
                         print(f"[ghost] t={self.renderer.time:.1f}s {type(a).__name__}({label(m)}) re-shows "
                               f"{len(off)} part(s) not on screen, e.g. {label(off[0])}")
 
+    def _track_hosts(self):
+        """Debug (env OSTEP_CHECK=1): record each on-screen character's body height and x every
+        frame of the current play (see ``_check_bounce``)."""
+        from .characters.base import Character
+        tracks = self.__dict__.setdefault("_host_tracks", {})
+        for top in self.mobjects:
+            for m in top.get_family():
+                if not isinstance(m, Character):
+                    continue
+                # only what draws: hidden parts (eyelids, faded extras) can sit anywhere mid-morph
+                pts = [sm.points for sm in m.core.get_family() if isinstance(sm, VMobject) and len(sm.points)
+                       and (sm.get_fill_opacity() > 0.02 or sm.get_stroke_opacity() > 0.02 and sm.get_stroke_width() > 0)]
+                if pts:
+                    pts = np.concatenate(pts)
+                    lo, hi = pts.min(axis=0), pts.max(axis=0)
+                    tracks.setdefault(id(m), (m, []))[1].append((hi[1] - lo[1], (lo[0] + hi[0]) / 2))
+
+    def _check_bounce(self, rel_tol=0.12, x_tol=0.5):
+        """Debug (env OSTEP_CHECK=1): warn when a character changes size or x and then goes back
+        within ONE play (shrinks to its corner, pops back to dialogue size, shrinks again).  A
+        glide is monotonic; a bounce means two animations fight over the same character, e.g. a
+        ``change()`` whose target was built before a concurrent move.  Hops in y are ignored."""
+        def reversals(seq, tol):
+            trend, ext, n = 0, seq[0], 0
+            for v in seq[1:]:
+                if trend == 0:
+                    trend = 1 if v - ext > tol else -1 if ext - v > tol else 0
+                    ext = v if trend else ext
+                elif (v - ext) * trend > 0:
+                    ext = v
+                elif abs(v - ext) > tol:
+                    n, trend, ext = n + 1, -trend, v
+            return n
+        for m, seq in self.__dict__.pop("_host_tracks", {}).values():
+            if len(seq) < 3 or id(m) in getattr(self, "_allowed_bounces", ()):
+                continue
+            hs, xs = [s[0] for s in seq], [s[1] for s in seq]
+            if reversals(hs, rel_tol * max(hs)) or reversals(xs, x_tol):
+                print(f"[bounce] t={self.time:.1f}s {type(m).__name__} size or position goes back and "
+                      f"forth in one play (height {min(hs):.2f}..{max(hs):.2f}, x {min(xs):.2f}..{max(xs):.2f})")
+
     def play(self, *args, **kwargs):
         if os.environ.get("OSTEP_CHECK"):
             self._check_ghosts(args)
+            self._host_tracks = {}
         super().play(*args, **kwargs)        # Scene.wait plays a Wait, so this covers holds too
         if os.environ.get("OSTEP_CHECK"):
+            self._check_bounce()
             self._shown_ids = {id(m) for top in self.mobjects for m in top.get_family()}
             # keep every mobject ever shown alive: a freed one's id() could be reused by a new
             # mobject, which would then look like one that left (a false ghost)
@@ -190,6 +238,7 @@ class NarratedScene(Scene):
         # sample during animations too (~4x per second): a title written over a label and then
         # moved away never shows up in the end-of-play check
         if os.environ.get("OSTEP_CHECK"):
+            self._track_hosts()
             n = getattr(self, "_frame_n", 0) + 1
             self._frame_n = n
             if n % max(1, round(config.frame_rate / 4)) == 0:

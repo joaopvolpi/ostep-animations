@@ -215,12 +215,19 @@ class _Morph(Animation):
         return []
 
     def begin(self):
-        self._pairs = self._setup()
+        # The tracks are built on the first frame that actually moves, not here: an
+        # AnimationGroup begins every member at t=0, so with late() or a lag the character
+        # may already have glided elsewhere (e.g. to its corner) by the time this starts.
+        # Building at begin() would morph it back to where it stood at t=0.
+        self._pairs = None
         if self.suspend_mobject_updating:
             self.mobject.suspend_updating()
-        self.interpolate(0)
 
     def interpolate_mobject(self, alpha):
+        if self._pairs is None:
+            if alpha <= 0:
+                return
+            self._pairs = self._setup()
         a = self.rate_func(alpha)
         for mob, s, e, t0, t1 in self._pairs:
             b = float(np.clip((a - t0) / max(t1 - t0, 1e-6), 0, 1))
@@ -235,8 +242,8 @@ class CharacterChange(_Morph):
     """Morphs a character to a new expression and/or gaze (or blinks).
 
     Created by ``Character.change``, ``look_at``, ``look`` and ``blink``.
-    The target is computed when the animation *begins*, so it composes with
-    ``Succession`` and with earlier animations.
+    The target is computed on the animation's first moving frame, so it composes
+    with ``Succession``, ``late()``, lagged groups and earlier animations.
     """
 
     def __init__(self, character, expression=None, look=None, blink=False, **kwargs):
