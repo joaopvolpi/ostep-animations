@@ -128,7 +128,9 @@ complete.
   - Any prop that persists across a cut is built by one `common.py` function that both scenes call
     (the end scene's final state == the next scene's start state).
   - After rendering, run `python tools/continuity.py <NN>`. It compares the last frame of each
-    scene with the first frame of the next and lists changed regions. Fix every flagged boundary
+    scene with the first frame of the next and lists changed regions. It flags a cut on *strongly*
+    changed pixels, so video-encoding noise (soft edges, a sharper first keyframe) is ignored and
+    even a small pop (a gaze, an expression mark, one label) is caught: treat every flag as real. Fix every flagged boundary
     unless the cut is deliberate (a cut to an empty screen, a title card), and say which ones
     are deliberate in the report. This check costs no image tokens. It only sees the cuts: a jump
     *inside* a scene is caught by the `[bounce]` warning (below), not by this tool.

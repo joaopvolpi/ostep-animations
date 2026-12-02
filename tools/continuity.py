@@ -4,7 +4,7 @@
     python tools/continuity.py 04 --threshold 0.1 -q h
 
 For every boundary it compares the LAST frame of scene N with the FIRST frame of scene N+1 in
-Ostep/Renders/<ep>/<quality>/scenes/ and prints the share of pixels that changed, plus the
+Ostep/Renders/<ep>/<quality>/scenes/ and prints the share of pixels that changed (and that changed strongly), plus the
 bounding box of the change (in frame units, x in [-7.1, 7.1], y in [-4, 4]).  A scene that starts
 exactly where the previous one ended gives ~0 %.  Anything above the threshold is a "jump":
 characters or props that are not in the same place, scale or expression.  Deliberate cuts
@@ -25,6 +25,8 @@ RENDERS = ROOT / "Ostep" / "Renders"
 QUALITY = {"l": "480p15", "m": "720p30", "h": "1080p60"}
 TMP = ROOT / ".cache" / "continuity"
 PIX_TOL = 24          # per-channel difference that counts as "changed"
+STRONG_TOL = 96       # ... and as a real change: encoding noise (a sharper keyframe at the start of
+                      # a clip) moves edges by < 70, a moved or leftover element by far more
 
 
 def resolve(ep):
@@ -55,7 +57,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("episode")
     ap.add_argument("-q", "--quality", default="l", choices=QUALITY)
-    ap.add_argument("--threshold", type=float, default=0.15, help="flag boundaries above this %% of pixels")
+    ap.add_argument("--threshold", type=float, default=0.02,
+                    help="flag boundaries where more than this %% of pixels changed strongly (> STRONG_TOL)")
     ap.add_argument("--clusters", type=int, default=3, help="blobs to list per flagged boundary")
     ap.add_argument("--dir", help="folder of scene mp4s (default: the episode's Renders scenes folder)")
     a = ap.parse_args()
@@ -76,11 +79,12 @@ def main():
         if end.shape != start.shape:
             print(f"{prev.stem} -> {nxt.stem}: size differs, skipped")
             continue
-        diff = (np.abs(end - start).max(axis=2) > PIX_TOL)
-        pct = 100.0 * diff.mean()
-        flag = "  <-- JUMP" if pct > a.threshold else ""
+        delta = np.abs(end - start).max(axis=2)
+        diff = delta > PIX_TOL
+        pct, strong = 100.0 * diff.mean(), 100.0 * (delta > STRONG_TOL).mean()
+        flag = "  <-- JUMP" if strong > a.threshold else ""
         flagged += bool(flag)
-        print(f"{prev.stem:32s} -> {nxt.stem:32s} {pct:6.2f}%{flag}")
+        print(f"{prev.stem:32s} -> {nxt.stem:32s} {pct:6.2f}% {strong:6.3f}%{flag}")
         if flag:
             for box, share in clusters(diff)[:a.clusters]:
                 print(f"{'':34s}  {share:5.2f}%  {box}")
