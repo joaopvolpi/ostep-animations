@@ -251,23 +251,28 @@ def caption_video(src: Path, srt: Path, dst: Path, single_srt_out: Path | None =
 # --------------------------------------------------------------------------- render + assemble
 @contextlib.contextmanager
 def render_lock(stale=900):
-    """One Manim render at a time across every render.py run (parallel agents run out of memory).
-    The lock is a file holding the owner's pid; a lock older than ``stale`` seconds is taken over."""
-    lock = CACHE / "render.lock"
-    lock.parent.mkdir(parents=True, exist_ok=True)
-    while True:
-        try:
-            fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-            os.write(fd, str(os.getpid()).encode())
-            os.close(fd)
-            break
-        except FileExistsError:
+    """At most OSTEP_RENDER_SLOTS (default 3) Manim renders at a time across every render.py run:
+    unbounded parallel agents run out of memory, one at a time makes a batch crawl.  Each slot is
+    a file holding the owner's pid; a slot older than ``stale`` seconds is taken over."""
+    slots = max(1, int(os.environ.get("OSTEP_RENDER_SLOTS", "3")))
+    CACHE.mkdir(parents=True, exist_ok=True)
+    lock = None
+    while lock is None:
+        for i in range(slots):
+            p = CACHE / f"render.lock.{i}"
             try:
-                if time.time() - lock.stat().st_mtime > stale:
-                    lock.unlink(missing_ok=True)
-                    continue
-            except FileNotFoundError:
-                continue
+                fd = os.open(p, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+                os.write(fd, str(os.getpid()).encode())
+                os.close(fd)
+                lock = p
+                break
+            except FileExistsError:
+                try:
+                    if time.time() - p.stat().st_mtime > stale:
+                        p.unlink(missing_ok=True)
+                except FileNotFoundError:
+                    pass
+        else:
             time.sleep(2)
     try:
         yield
