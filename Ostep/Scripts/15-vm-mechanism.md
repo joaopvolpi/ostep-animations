@@ -51,6 +51,8 @@ Every program believes its memory starts at address zero and belongs to it alone
 > **THE CRUX: HOW TO EFFICIENTLY AND FLEXIBLY VIRTUALIZE MEMORY**
 > How can we build an efficient virtualization of memory? How do we provide the flexibility needed by applications? How do we maintain control over which memory locations an application can access, and thus ensure that application memory accesses are properly restricted? How do we do all of this efficiently?
 
+**Narrator (V.O.):** Which brings us to the crux: How can we efficiently and flexibly virtualize memory? How do we keep control over which memory locations an application can access, and do all of this efficiently?
+
 **Narrator (V.O.):** Three words in that question. **Efficiency:** programs run at full speed, which needs hardware help. **Control:** no program touches memory that isn't its own, and no program touches the OS. And **flexibility:** programs use their address space however they like.
 
 **Narrator (V.O.):** That should sound familiar. Efficiency and control: that was the whole story of limited direct execution.
