@@ -36,13 +36,16 @@ class NarratedScene(Scene):
         apply_style(self)
 
     # ------------------------------------------------------------------
-    def say(self, text, *animations, min_time=None, stretch=False, **play_kwargs):
+    def say(self, text, *animations, min_time=None, stretch=False, who=None, **play_kwargs):
         """Narrate ``text`` while playing ``animations`` together.
 
         The call lasts ``max(speech_time, animation time)``: shorter animations are
         padded with a wait (or stretched to the speech time with ``stretch=True``).
-        With no animations it just waits.  The subcaption spans the whole call."""
-        d = speech_time(text, min_time)
+        With no animations it just waits.  The subcaption spans the whole call.
+        With voiceover on (``OSTEP_VOICE``) the line's real audio length replaces the estimate;
+        ``who`` names the speaker when the script lookup can't (see ``ostep_lib/voice.py``)."""
+        d = self._voice(text, who) or speech_time(text, min_time)
+        d = max(d, min_time or 0.0)
         if not animations:
             if text:
                 self.add_subcaption(text, duration=d)
@@ -87,10 +90,10 @@ class NarratedScene(Scene):
             self.play(card.dock(**dock_kw))
 
     @contextmanager
-    def narrate(self, text, min_time=None):
+    def narrate(self, text, min_time=None, who=None):
         """Context manager for a narration chunk that needs several ``play`` calls.
         Pads with a wait so the block lasts at least the speech time."""
-        d = speech_time(text, min_time)
+        d = max(self._voice(text, who) or speech_time(text, min_time), min_time or 0.0)
         t0 = self.time
         yield
         el = self.time - t0
@@ -101,6 +104,33 @@ class NarratedScene(Scene):
             # start at t0 exactly: ``time - el`` can come out as -1e-16 for the first block of a scene,
             # and srt.compose silently drops entries that start before zero (a missing caption)
             self.add_subcaption(text, duration=el, offset=max(t0 - self.time, -self.time) + 1e-9)
+
+    def _voice(self, text, who=None):
+        """Voiceover on: add ``text``'s clip at the current time and return its length plus a
+        breath.  Off (or no text): None, and the caller keeps the words/2.5 s estimate."""
+        from . import voice
+        if not text or not voice.enabled():
+            return None
+        if getattr(self, "_speakers", None) is None:
+            import sys
+            from pathlib import Path
+            ep = Path(sys.modules[type(self).__module__].__file__).resolve().parent.name
+            self._speakers = voice.Speakers(ep)
+        spk, mood, found = self._speakers.find(text)
+        if who:
+            spk = who
+        elif not found:
+            print(f"[voice] not in the script, read by {spk}: {str(text)[:60]!r}")
+        wav, secs = voice.line_audio(text, spk, mood)
+        self.add_sound(str(wav))
+        log = os.environ.get("OSTEP_VOICE_LOG")
+        if log:
+            import json
+            with open(log, "a", encoding="utf-8") as f:
+                f.write(json.dumps({"scene": type(self).__name__, "t": round(self.time, 2), "speaker": spk,
+                                    "mood": mood, "found": found, "estimate": round(speech_time(text), 2),
+                                    "audio": round(secs, 2), "text": str(text)}) + "\n")
+        return secs + voice.TAIL
 
     # ------------------------------------------------------------------
     def allow_overlap(self, a, b=None, why=""):

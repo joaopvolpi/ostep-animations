@@ -20,3 +20,6 @@ __pycache__/
 
 # User feedback notes
 feedbacks/
+
+# Voice samples for casting (local only)
+voice_samples/

@@ -7,6 +7,7 @@ Usage (from the project root):
     python tools/render.py 04 --no-captions         # clean video, no caption band
     python tools/render.py 04 --no-render           # re-caption / re-assemble existing renders only
     python tools/render.py 05 --check-only          # layout check only (Manim dry run: no video, faster)
+    python tools/render.py 01-03 --voice            # with voiceover (Kokoro): <quality>-kokoro/ folder
 
 Output, per episode and quality (e.g. Ostep/Renders/04-cpu-intro/480p15/):
     scenes/<stem>.mp4, scenes/<stem>.srt      clean Manim output + its subcaptions
@@ -15,6 +16,10 @@ Output, per episode and quality (e.g. Ostep/Renders/04-cpu-intro/480p15/):
     <episode>.srt                             single-line captions for the whole episode
     layout/<stem>.jsonl                       layout-check findings (see ostep_lib/layout.py; review
                                               them with tools/overlap_sheet.py)
+
+Voiceover (--voice [backend]): every say()/narrate() line is spoken (ostep_lib/voice.py) and
+lasts as long as its audio; renders go to a separate <quality>-<backend>/ folder so the silent
+draft stays. voice/<stem>.jsonl logs each line's speaker and audio vs. estimated length.
 
 Captions: the animation is scaled to 90% and placed at the top of the frame; captions sit in the
 band below it, so they can never overlap the animation. Each caption is one line (long narration
@@ -227,7 +232,30 @@ def font_dir() -> Path:
     return d
 
 
-def caption_video(src: Path, srt: Path, dst: Path, single_srt_out: Path | None = None):
+def has_audio(path: Path) -> bool:
+    return bool(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries",
+                                "stream=index", "-of", "csv=p=0", str(path)],
+                               capture_output=True, text=True, cwd=ROOT).stdout.strip())
+
+
+def audio_args(src: Path, voice: bool) -> tuple[list[str], list[str]]:
+    """(extra inputs, output args) giving every voiced part the same audio track (a silent one when
+    the scene has no line), so the parts concatenate with -c copy."""
+    if not voice:
+        return [], ["-an"]
+    a = "0:a:0" if has_audio(src) else "1:a:0"
+    return (["-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo"],
+            ["-map", "0:v:0", "-map", a, "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-ac", "2", "-shortest"])
+
+
+def voiced_copy(src: Path, dst: Path):
+    """Clean (uncaptioned) scene with the normalized audio track, for --no-captions --voice."""
+    ins, outs = audio_args(src, True)
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(src), *ins, "-c:v", "copy", *outs, str(dst)])
+
+
+def caption_video(src: Path, srt: Path, dst: Path, single_srt_out: Path | None = None, voice=False):
     w, h = map(int, probe(src, "stream=width,height"))
     cw, ch = even(w * CONTENT_SCALE), even(h * CONTENT_SCALE)
     x, y = even((w - cw) / 2), even(h * TOP_MARGIN)
@@ -244,8 +272,9 @@ def caption_video(src: Path, srt: Path, dst: Path, single_srt_out: Path | None =
     vf = (f"scale={cw}:{ch}:flags=lanczos,pad={w}:{h}:{x}:{y}:color=0x{BG_COLOR},"
           f"ass={rel(ass)}:fontsdir={rel(font_dir())}")
     dst.parent.mkdir(parents=True, exist_ok=True)
-    run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(src), "-vf", vf, "-c:v", "libx264",
-         "-crf", "18", "-preset", "medium", "-pix_fmt", "yuv420p", "-an", str(dst)])
+    ins, outs = audio_args(src, voice)
+    run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(src), *ins, "-vf", vf, "-c:v", "libx264",
+         "-crf", "18", "-preset", "medium", "-pix_fmt", "yuv420p", *outs, str(dst)])
 
 
 # --------------------------------------------------------------------------- render + assemble
@@ -280,12 +309,18 @@ def render_lock(stale=900):
         lock.unlink(missing_ok=True)
 
 
-def render_scene(ep: str, f: Path, cls: str, q: str, out_scenes: Path, check_only=False):
-    media = CACHE / "media" / ep
+def render_scene(ep: str, f: Path, cls: str, q: str, out_scenes: Path, check_only=False, voice=None):
+    media = CACHE / "media" / (ep + (f"-{voice}" if voice else ""))
     # layout checks on: only their [bounds]/[overlap:*] lines are shown (Manim's log is noise).
     # No caching: cached animations skip their frames, and with them the mid-animation checks.
     log = out_scenes.parent / "layout" / f"{f.stem}.jsonl"
     log.unlink(missing_ok=True)
+    venv = {}
+    if voice:
+        vlog = out_scenes.parent / "voice" / f"{f.stem}.jsonl"
+        vlog.parent.mkdir(parents=True, exist_ok=True)
+        vlog.unlink(missing_ok=True)
+        venv = {"OSTEP_VOICE": voice, "OSTEP_VOICE_LOG": str(vlog)}
     cmd = [sys.executable, "-m", "manim", f"-q{q}", "--disable_caching", "--media_dir", str(media)]
     if check_only:
         cmd.append("--dry_run")
@@ -293,11 +328,11 @@ def render_scene(ep: str, f: Path, cls: str, q: str, out_scenes: Path, check_onl
         r = subprocess.run(cmd + [str(f), cls],
                            cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace",
                            env={**os.environ, "OSTEP_CHECK": "1", "OSTEP_CHECK_LOG": str(log),
-                                "PYTHONIOENCODING": "utf-8"})
+                                "PYTHONIOENCODING": "utf-8", **venv})
     if r.returncode:
         print(r.stdout[-3000:], r.stderr[-6000:], sep="\n")
         sys.exit(f"manim failed on {f.name} ({r.returncode})")
-    warnings = [l for l in r.stdout.splitlines() if l.startswith(("[bounds]", "[overlap", "[ghost]", "[bounce]"))]
+    warnings = [l for l in r.stdout.splitlines() if l.startswith(("[bounds]", "[overlap", "[ghost]", "[bounce]", "[voice]"))]
     for l in warnings:
         print(f"  {l}")
     LAYOUT_WARNINGS.extend(f"{f.stem}: {l}" for l in warnings)
@@ -338,6 +373,8 @@ def main():
     ap.add_argument("--no-assemble", action="store_true")
     ap.add_argument("--check-only", action="store_true",
                     help="layout check only: Manim dry run, no video, no captions, no assembly")
+    ap.add_argument("--voice", nargs="?", const="kokoro", default=None,
+                    help="voiceover backend (default kokoro); output goes to <quality>-<backend>/")
     a = ap.parse_args()
     if a.check_only:
         a.captions, a.no_assemble = False, True
@@ -346,23 +383,40 @@ def main():
     scenes = scene_files(ep, a.scenes)
     if not scenes:
         sys.exit("no scenes selected")
-    out = RENDERS / ep / QUALITY[a.quality]
+    if a.check_only:
+        a.voice = None
+    out = RENDERS / ep / (QUALITY[a.quality] + (f"-{a.voice}" if a.voice else ""))
     out_scenes, out_cap = out / "scenes", out / "captioned"
 
     for sid, f, cls in scenes:
         print(f"== {sid} {cls}")
         if not a.no_render:
-            render_scene(ep, f, cls, a.quality, out_scenes, a.check_only)
+            render_scene(ep, f, cls, a.quality, out_scenes, a.check_only, a.voice)
+        src = out_scenes / f"{f.stem}.mp4"
         if a.captions:
-            src = out_scenes / f"{f.stem}.mp4"
             if not src.exists():
                 sys.exit(f"missing {src}; render it first")
-            caption_video(src, out_scenes / f"{f.stem}.srt", out_cap / f"{f.stem}.mp4")
+            caption_video(src, out_scenes / f"{f.stem}.srt", out_cap / f"{f.stem}.mp4", voice=bool(a.voice))
+        elif a.voice and src.exists():
+            voiced_copy(src, out / "voiced" / f"{f.stem}.mp4")
 
     if not a.no_render:
         print(f"layout check: {len(LAYOUT_WARNINGS)} warning(s)"
               + (f" (review: python tools/overlap_sheet.py {a.episode})" if LAYOUT_WARNINGS else "")
               + "".join(f"\n  {w}" for w in LAYOUT_WARNINGS))
+
+    if a.voice and not a.no_render:
+        import json
+        rows = [json.loads(l) for _, f, _ in scenes if (out / "voice" / f"{f.stem}.jsonl").exists()
+                for l in (out / "voice" / f"{f.stem}.jsonl").read_text(encoding="utf-8").splitlines()]
+        if rows:
+            est, aud = sum(r["estimate"] for r in rows), sum(r["audio"] for r in rows)
+            who = {}
+            for r in rows:
+                who[r["speaker"]] = who.get(r["speaker"], 0) + 1
+            print(f"voice: {len(rows)} lines ({', '.join(f'{k} {v}' for k, v in sorted(who.items()))}), "
+                  f"{sum(not r['found'] for r in rows)} not found in the script; "
+                  f"audio {aud / 60:.1f} min vs estimate {est / 60:.1f} min ({aud / est:.2f}x)")
 
     full = a.scenes is None or a.assemble
     if full and not a.no_assemble:
@@ -372,7 +426,8 @@ def main():
         if missing:
             print(f"! not assembling, missing scenes: {missing}")
             return
-        parts = [out_cap / f"{f.stem}.mp4" for _, f, _ in all_scenes] if a.captions else clean
+        parts = ([out_cap / f"{f.stem}.mp4" for _, f, _ in all_scenes] if a.captions
+                 else [out / "voiced" / f"{f.stem}.mp4" for _, f, _ in all_scenes] if a.voice else clean)
         missing = [p.name for p in parts if not p.exists()]
         if missing:
             print(f"! not assembling, missing captioned scenes: {missing} (run without --scenes)")
