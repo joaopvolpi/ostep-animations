@@ -31,7 +31,7 @@ class S19BatchEra(NarratedScene):
 
         # S19.1
         self.say("These ideas didn't arrive all at once. Engineers learned them the hard way.",
-                 FadeOut(VGroup(strip, frames, icons, ex, s18_extra)), stu.look_at(prof), Succession(Wait(0.5), era.draw()))
+                 FadeOut(VGroup(strip, frames, icons, ex, s18_extra)), stu.look_at(prof), late(0.5, era.draw()))
 
         # S19.2
         with self.narrate("In the beginning, the OS was just a library of handy routines, like I/O code, so "

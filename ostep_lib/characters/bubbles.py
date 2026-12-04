@@ -59,8 +59,17 @@ class Bubble(VGroup):
             left, right = center[0] - w / 2, center[0] + w / 2
             bx = np.clip(tip[0] + s * 0.35, left + 0.35, right - 0.35)
             tail = Polygon(P(bx - 0.13, bottom + 0.08), P(bx + 0.13, bottom + 0.08), tip)
-            shape = Union(body, tail)
-            shape.set_fill(fill_color, 1).set_stroke(stroke_color, stroke_width)
+            # Union(body, tail) comes back as two outlines (the tail's top edge shows as a bar across
+            # the opening), so draw body and tail, then a fill-only patch over the seam
+            body.set_fill(fill_color, 1).set_stroke(stroke_color, stroke_width)
+            tail.set_fill(fill_color, 1).set_stroke(stroke_color, stroke_width)
+            k = (0.08 + 0.02) / max(bottom + 0.08 - tip[1], 1e-3)          # tail width shrinks toward the tip
+            half = 0.13 * (1 - k) - 0.025
+            dx = (tip[0] - bx) * k
+            patch = Polygon(P(bx - 0.11, bottom + 0.12), P(bx + 0.11, bottom + 0.12),
+                            P(bx + dx + half, bottom - 0.02), P(bx + dx - half, bottom - 0.02))
+            patch.set_fill(fill_color, 1).set_stroke(width=0)
+            shape = VGroup(body, tail, patch)
         else:
             parts = [Ellipse(width=2 * a, height=2 * b).move_to(center)]
             per = 2 * np.pi * np.sqrt((a * a + b * b) / 2)
@@ -84,6 +93,8 @@ class Bubble(VGroup):
 
 class BubbleIn(_Morph):
     """Grow a bubble's shape from its tip, then fade in its content."""
+
+    lazy = False      # an entrance: frame 0 must already show the tiny bubble, not the finished one
 
     def __init__(self, bubble, **kwargs):
         kwargs.setdefault("run_time", 0.8)

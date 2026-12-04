@@ -106,6 +106,8 @@ class S23TheMap(NarratedScene):
         # S23.2 virtualization
         vc = st.cpu.virtual_copy().shift(UP * 0.2 + RIGHT * 0.2)
         vm = make_translucent(st.memory.copy(), 0.3, 0.6).shift(UP * 0.2 + RIGHT * 0.2)
+        self.allow_overlap(vc, st.cpu, "a virtual copy stacked on the physical chip")
+        self.allow_overlap(cards[1], None, "the concurrency thumbnail strikes out the wrong total on purpose")
         with self.narrate("Virtualization: one physical CPU and one memory become many virtual ones."):
             self.play(FadeIn(cards[0], shift=DOWN * 0.8), run_time=0.8)
             self.wait(0.6)

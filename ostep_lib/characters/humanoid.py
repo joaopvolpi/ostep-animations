@@ -226,6 +226,8 @@ class Professor(_Humanoid):
                       arms="hips", extras="sparkle"),
     }
 
+    BUBBLE_ANCHOR = P(0.6, 1.16)   # just above the hair: the default tip lands inside the head
+
     def _behind_body(self, sp):
         hair = VGroup()
         for (x, y, r) in ((-0.80, 0.20, 0.17), (-0.88, 0.45, 0.18), (-0.80, 0.70, 0.16),

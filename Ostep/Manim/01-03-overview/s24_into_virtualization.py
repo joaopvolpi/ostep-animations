@@ -58,7 +58,7 @@ class S24IntoVirtualization(NarratedScene):
             self.play(FadeIn(a, scale=0.5), run_time=0.4)
             self.play(hop_to(a, cpu.slot_point(), run_time=0.6))
             self.play(a.change("running"), run_time=0.4)
-            self.play(th.show("process", hold=0.8))
+            self.play(th.note("process"))
 
         # S24.6 the peach peeks in
         peek = Peach(0.55).move_to([0.9, -4.6, 0])

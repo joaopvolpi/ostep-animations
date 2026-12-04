@@ -65,9 +65,9 @@ class S02ThreePieces(NarratedScene):
         # S02.10
         mem_i = mini_mem_icon().move_to(icon_slot(cards[0], 1, 2))
         self.say("How it copes when memory overflows.",
-                 Succession(FadeIn(mem_i[0], scale=0.4, run_time=0.4),
+                 AnimationGroup(FadeIn(mem_i[0], scale=0.4, run_time=0.4),
                             LaggedStart(*[FadeIn(s, shift=UP * 0.15) for s in mem_i[1]], lag_ratio=0.5,
-                                        run_time=0.6)))
+                                        run_time=0.6), lag_ratio=1))
         # S02.11 concurrency
         conc_i = mini_conc_icon().move_to(icon_slot(cards[1]))
         self.say("How it keeps many things happening at once from tripping over each other.",

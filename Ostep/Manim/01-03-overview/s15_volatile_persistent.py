@@ -44,13 +44,14 @@ class S15VolatilePersistent(NarratedScene):
         # S15.4 power back
         glow = VGroup(*[f.page.copy().set_fill(opacity=0).set_stroke(PERS, 8, opacity=0.5) for f in files])
         self.say("So we need hardware and software that store data persistently.",
-                 Succession(sw.flip(True), FadeOut(dim, run_time=0.5), FadeIn(glow, run_time=0.5),
-                            FadeOut(glow, run_time=0.6)))
+                 AnimationGroup(sw.flip(True), FadeOut(dim, run_time=0.5),
+                                FadeIn(glow, run_time=1.1, rate_func=there_and_back), lag_ratio=1))
+        self.remove(glow)   # the pulse ends faded out
 
         # S15.5 HDD + SSD
         hdd, ssd, fs = s15_extras(disk)
         self.say("The hardware is some kind of I/O device: a hard drive, or more and more often a solid-state drive.",
-                 FadeIn(hdd), Succession(Wait(1.2), FadeIn(ssd, shift=LEFT * 0.6)),
+                 FadeIn(hdd), late(1.2, FadeIn(ssd, shift=LEFT * 0.6)),
                  late(2.0, th.note("I/O device")))
 
         # S15.6 file system layer

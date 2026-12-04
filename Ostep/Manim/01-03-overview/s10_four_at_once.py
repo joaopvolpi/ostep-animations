@@ -57,7 +57,7 @@ def s10_end_world():
 
 def s10_band():
     band = RoundedRectangle(width=4.1, height=0.42, corner_radius=0.08).set_fill(KERNEL_COLOR, 0.25)
-    band.set_stroke(KERNEL_COLOR, 2.5).move_to([2.85, -2.95, 0])
+    band.set_stroke(KERNEL_COLOR, 2.5).move_to([2.35, -2.95, 0])   # clear of the Professor's corner
     band_lab = Text("resource manager", font_size=20, color=TEXT).move_to(band)
     return band, band_lab
 
@@ -75,6 +75,7 @@ class S10FourAtOnce(NarratedScene):
 
         cpu, procs, tl = s10_world()
         times = Text("×1", font_size=26, color=CPU_COLOR, weight=BOLD).next_to(cpu, LEFT, buff=0.25)
+        self.allow_overlap(procs, cpu, "the running process's name label tucks behind the chip it stands on")
 
         # S10.1
         self.play(FadeOut(VGroup(code, title)), term.animate.scale(5 / 5.6).move_to(S10_TERM), run_time=0.8)
@@ -118,6 +119,7 @@ class S10FourAtOnce(NarratedScene):
 
         # S10.5 peach callback
         pch = Peach().scale(0.9).move_to(cpu)
+        self.allow_overlap(pch, cpu, "the peach sits on the CPU: the callback")
         with self.narrate("That's the peach, for real."):
             self.play(FadeIn(pch, scale=0.6), stu.change("neutral"), run_time=0.3)
             self.wait(0.5)
@@ -154,6 +156,7 @@ class S10FourAtOnce(NarratedScene):
 
         # S10.9 policy: spotlight picks C
         spot = Spotlight(height=2.2, spread=0.45).move_beam_to(base_point(procs[2]))
+        self.allow_overlap(spot, procs, "the light pool washes over the chosen process's feet")
         with self.narrate("Questions like that are answered by a policy."):
             self.play(th.note("policy"))
             self.play(FadeIn(spot), FadeOut(q), run_time=0.5)

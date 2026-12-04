@@ -30,7 +30,7 @@ def s16_actors():
 
 
 def disk_slot(disk, k):
-    return disk.top.get_center() + RIGHT * (k - 0.5) * 0.85 + UP * 0.28
+    return disk.top.get_center() + RIGHT * (k - 0.5) * 0.85 + UP * 0.45   # labels clear the disk's rim
 
 
 class S16FilesShared(NarratedScene):
@@ -45,6 +45,7 @@ class S16FilesShared(NarratedScene):
         self.add(stu, prof, bdg, mem, disk0, files0, hdd, ssd, fs, sw, set_docked(th, "file system"))
 
         disk, ps, links = s16_actors()
+        self.allow_overlap(links, None, "the thin links converge behind the files on the disk")
         # S16.1
         ghosts = VGroup()
         for p in ps:

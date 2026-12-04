@@ -26,10 +26,11 @@ class S01Welcome(NarratedScene):
         # S01.2
         title, credit = make_title()
         self.say("based on a book called Operating Systems: Three Easy Pieces.",
-                 Succession(Write(title, run_time=1.6), FadeIn(credit, shift=UP * 0.1, run_time=0.6)))
+                 AnimationGroup(Write(title, run_time=1.6), FadeIn(credit, shift=UP * 0.1, run_time=0.6), lag_ratio=1))
 
         # S01.3
         tag = name_tag("Professor", 15)
+        self.allow_overlap(tag, prof, "the name tag is pinned on the Professor")
         tag.move_to([prof.get_center()[0], prof.get_bottom()[1] - tag.height / 2 - 0.1, 0])
         with self.narrate("I'm here to teach you what you need to know. I'm called \"Professor\". Who are you?"):
             self.wait(1.2)
@@ -39,6 +40,7 @@ class S01Welcome(NarratedScene):
 
         # S01.4
         stag = name_tag("Student", 15)
+        self.allow_overlap(stag, stu, "the name tag is pinned on the Student")
         with self.narrate("Hi, Professor! I'm called \"Student\", as you might have guessed. And I'm ready to learn!"):
             p1 = center_base(stu, STU_DIALOG + LEFT * 2.2)
             p2 = center_base(stu, STU_DIALOG)

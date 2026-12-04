@@ -301,7 +301,13 @@ def find_overlaps(scene, mid_play=False):
     units = [u for u in units if _rasterize(u)]
     units.sort(key=lambda u: u.order)
     roles = [_effective_role(u) for u in units]
-    allowed = getattr(scene, "_allowed_overlaps", [])
+    allowed = []
+    for e in getattr(scene, "_allowed_overlaps", []):
+        fa, fb = e[0], e[1]
+        if len(e) > 2:      # live families: parts rebuilt since allow_overlap (a new label) still count
+            fa = fa | {id(x) for x in e[2].get_family()}
+            fb = None if fb is None else fb | {id(x) for x in e[3].get_family()}
+        allowed.append((fa, fb))
     found = []
     for i, a in enumerate(units):
         for j in range(i + 1, len(units)):

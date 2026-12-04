@@ -36,13 +36,14 @@ class S06CruxApiManager(NarratedScene):
         # S06.1 crux
         crux = CruxCard(CRUX_Q, CRUX_SUB, accent=INTRO).move_to([0, 0.8, 0])
         self.play(FadeOut(vc), FadeOut(vm), FadeOut(phys), FadeOut(virt), run_time=0.6)
-        self.say_crux(crux, dock=True)
+        self.say_crux(crux, dock=True, veil=True, lead="So, the crux is: {q}")
         th.at = np.array([0, 2.35, 0])
 
         # S06.2 system calls
         doors = stack.doors(["run", "malloc", "open"], xs=[-3.6, 0.0, 3.6])
         p = procs[0]
-        req = Arrow(base_point(p) + DOWN * 0.05 + RIGHT * 0.1, doors[0].get_top() + RIGHT * 0.1 + DOWN * 0.05,
+        self.allow_overlap(doors, stack, "the door pills sit on the band's top edge by design")
+        req = Arrow(base_point(p) + RIGHT * 0.3 + UP * 0.12, doors[0].get_top() + RIGHT * 0.1 + DOWN * 0.05,
                     buff=0, stroke_width=4, tip_length=0.18).set_color(A_COLOR)
         with self.narrate("To let you tell this virtual machine what to do, like run a program, allocate memory "
                           "or open a file, the OS offers a few hundred system calls."):

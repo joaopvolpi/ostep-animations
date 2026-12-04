@@ -111,6 +111,8 @@ complete.
   captions match the screen. A crux shown only as a strip swap gets
   `self.say("<lead-in> <question>", ReplacementTransform(old, new))`. Do this
   even if the scene file's rows don't mention it. Don't hide the subtitle with `set_opacity(0)`.
+  Never write the card over a live diagram: clear the content first, or, when the story goes
+  straight back to it, pass `veil=True` (a scrim under the card that lifts as it docks).
 - **Continuity (no jumps at cuts).** Each scene must begin exactly where the previous one ended:
   - Hosts: `host_pair(mode, stu_expr, prof_expr)` and `host_mode_anims(stu, prof, mode)` with the
     library's `STU_CORNER` / `PROF_CORNER` / `STU_DIALOGUE` / `PROF_DIALOGUE` constants. Never define

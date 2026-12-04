@@ -227,8 +227,8 @@ def s04_end_world():
     for p in (p2, p3):
         for c in p.cells:
             c.set_stroke(DIM)
-    aims = VGroup(*[DashedLine(p.get_left(), cpu.get_right() + RIGHT * 0.1, dash_length=0.12)
-                    .add_tip(tip_length=0.18).set_color(DIM) for p in (p2, p3)])
+    aims = VGroup(*[DashedLine(p.get_left(), mem.get_right() + RIGHT * 0.2 + UP * dy, dash_length=0.12)
+                    .add_tip(tip_length=0.18).set_color(DIM) for p, dy in ((p2, 0.5), (p3, -0.5))])   # as S04.11
     aims.set_z_index(-1)
     ring = fde_ring([-2.8, -1.8, 0])
     for b_ in ring.boxes:
@@ -448,9 +448,10 @@ def peach_world_s07_end():
     peach = peach_on_table(Peach())
     phys = Text("physical", font_size=22, color=TEXT).next_to(table, DOWN, buff=0.12).set_x(0)
     eaters = make_eaters()
-    for e in eaters:
-        e.set_look(peach)
     vps = VGroup(*[vpeach_above(e) for e in eaters])
+    for e, v in zip(eaters, vps):     # S07.6 leaves them "ready", each looking at its own virtual peach
+        e.set_expression("ready")
+        e.set_look(v)
     vtags = VGroup(*[Text("virtual", font_size=18, color=VIRT).next_to(v, UP, buff=0.08) for v in vps])
     cones = VGroup(*[view_cone(e, v) for e, v in zip(eaters, vps)])
     peach.set_opacity(0.5)
@@ -499,7 +500,7 @@ while (1) {
 STRIP_VALUES = ["3", "7", "2", "0", "5", "1", "8", "4", "6", "2", "9", "0"]
 S11_P_INDEX = 1          # 0x200000
 S11_CODE_POS = np.array([-3.65, -0.55, 0])
-S11_TERM_POS = np.array([3.4, -0.8, 0])
+S11_TERM_POS = np.array([3.4, -0.25, 0])   # clear of the Professor's head
 S11_PID_POS = np.array([0.1, -1.55, 0])   # base point of PID 2134
 
 
@@ -538,7 +539,7 @@ def s15_memory(values=True):
 def s15_disk():
     d = Disk(width=1.8, height=1.5).move_to(S15_DISK_POS)
     files = VGroup(*[FileIcon(n, color=TEXT, width=0.5, font_size=14) for n in ("notes", "photo", "main.c")])
-    files.arrange(RIGHT, buff=0.15).next_to(d.top, UP, buff=-0.05)
+    files.arrange(RIGHT, buff=0.15).next_to(d.top, UP, buff=0.06)   # labels clear the disk's rim
     return d, files
 
 

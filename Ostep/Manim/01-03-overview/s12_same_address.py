@@ -59,7 +59,7 @@ def s12_end_world():
     split.right_title.move_to([-6.6, DIV_Y - 0.3, 0], aligned_edge=LEFT)
     phys = phys_strip()
     phys_lab = Text("physical memory", font_size=22, color=MEM_COLOR).move_to([4.6, DIV_Y - 0.3, 0])
-    outlines = VGroup(*[DashedVMobject(SurroundingRectangle(s.cells, buff=0.1, corner_radius=0.08), num_dashes=40)
+    outlines = VGroup(*[DashedVMobject(SurroundingRectangle(VGroup(s.cells, s.addresses), buff=0.08, corner_radius=0.08), num_dashes=40)
                         .set_stroke(col, 3) for s, col in ((left, PID1_COLOR), (right, PID2_COLOR))])
     vas = VGroup(*[Text("virtual address space", font_size=18, color=col).next_to(o, UP, buff=0.05)
                    for o, col in zip(outlines, (PID1_COLOR, PID2_COLOR))])
@@ -82,12 +82,13 @@ class S12SameAddress(NarratedScene):
         strip = s11_strip()
         strip.cell(1).set_fill(PID1_COLOR, 0.55).set_stroke(PID1_COLOR)
         strip.values.submobjects[1] = strip._val("4", strip.cell(1))
+        strip.values.submobjects[2] = strip._val("9", strip.cell(2))   # S11.4 wrote 9 at 0x200004
         p_lab = Text("p", font=MONO_FONT, font_size=24, color=PID1_COLOR, weight=BOLD).next_to(strip.cell(1), UP, buff=0.1)
         code, title = s11_code()
         term = s11_terminal()
-        term.type("./mem")
+        finish_now(term.type("./mem"))     # built instantly: S11 ends with the command typed
         for line in ["(2134) address pointed to by p: 0x200000"] + [f"(2134) p: {v}" for v in range(1, 5)]:
-            term.print(line)
+            finish_now(term.print(line))
         pid = pid_process(2134, PID1_COLOR)
         place_on(pid, S11_PID_POS)
         self.add(stu, prof, bdg, strip, p_lab, code, title, term, pid, set_docked(th, "process identifier (PID)"))
@@ -162,10 +163,10 @@ class S12SameAddress(NarratedScene):
         phys = phys_strip()
         phys_lab = Text("physical memory", font_size=22, color=MEM_COLOR).move_to([4.6, DIV_Y - 0.3, 0])
         self.say("Because \"the same address\" isn't the same place.",
-                 prof.change("proud"), split.draw(), Succession(Wait(0.6), FadeIn(phys), FadeIn(phys_lab)))
+                 prof.change("proud"), split.draw(), late(0.6, AnimationGroup(FadeIn(phys), FadeIn(phys_lab), lag_ratio=1)))
 
         # S12.7 virtual address spaces
-        outlines = VGroup(*[DashedVMobject(SurroundingRectangle(s.cells, buff=0.1, corner_radius=0.08), num_dashes=40)
+        outlines = VGroup(*[DashedVMobject(SurroundingRectangle(VGroup(s.cells, s.addresses), buff=0.08, corner_radius=0.08), num_dashes=40)
                             .set_stroke(col, 3) for s, col in ((left, PID1_COLOR), (right, PID2_COLOR))])
         vas = VGroup(*[Text("virtual address space", font_size=18, color=col).next_to(o, UP, buff=0.05)
                        for o, col in zip(outlines, (PID1_COLOR, PID2_COLOR))])

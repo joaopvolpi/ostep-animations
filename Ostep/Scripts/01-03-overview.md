@@ -122,8 +122,9 @@ powerful, easier-to-use *virtual* form of itself. That's why the OS is sometimes
 **virtual machine**.
 
 > **THE CRUX:** How to virtualize resources?
-> What mechanisms and policies does the OS use to virtualize? How does it do so efficiently? What
-> hardware support is needed?
+> What mechanisms and policies? How, efficiently? What hardware support?
+
+**Narrator (V.O.):** So, the crux is: How to virtualize resources? What mechanisms and policies? How, efficiently? What hardware support?
 
 **Narrator (V.O.):** To let you tell this virtual machine what to do, like run a program, allocate
 memory or open a file, the OS offers a few hundred **system calls**. We sometimes say it provides
@@ -194,7 +195,7 @@ streams "A". Then four Process creatures labeled A–D appear above a single CPU
 it while the terminal prints A B D C A B D C in sync. Illusion split: left "4 CPUs?", right "1 CPU".
 
 ### B06 — Virtualizing memory  `build-up` (~1:40)
-**Narrator (V.O.):** Now memory. Physical memory is simple. It's an array of bytes. To **read**, you
+**Narrator (V.O.):** The CPU isn't the only thing the OS virtualizes. Now memory. Physical memory is simple. It's an array of bytes. To **read**, you
 give an address. To **write**, you give an address and the data. Every running program touches
 memory constantly, even just to fetch its own instructions.
 
@@ -246,8 +247,9 @@ the value from memory into a register, add one, store it back. Those three don't
 overwrite the other.
 
 > **THE CRUX:** How to build correct concurrent programs?
-> When many threads execute concurrently in the same memory space, how can we build a correctly
-> working program? What primitives does the OS need to provide, and what does the hardware need to provide?
+> Many threads, one memory: what primitives from the OS? from the hardware?
+
+**Narrator (V.O.):** Which brings us to the real problem: How to build correct concurrent programs? Many threads, one memory: what primitives from the OS? from the hardware?
 
 *Visual idea:* Two thread creatures (smaller Process blobs, same color family) share one memory
 cell "counter". Fast-forward counter: 2000 ✓. Then the 100,000 run lands on 143012 with a red
@@ -273,8 +275,9 @@ its own bookkeeping, and talks to the device through a **device driver**. And it
 crash *in the middle* of all that, using tricks like **journaling** or **copy-on-write**.
 
 > **THE CRUX:** How to store data persistently?
-> What techniques are needed to manage persistent data correctly, with high performance, and
-> reliably in the face of failures in hardware and software?
+> Correctly, fast, and reliably, even when hardware and software fail.
+
+**Narrator (V.O.):** Here's what the third part of the series has to figure out: How to store data persistently? Correctly, fast, and reliably, even when hardware and software fail.
 
 **Computer** (error): *(the screen flickers off mid-write, then comes back)*
 

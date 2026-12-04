@@ -22,7 +22,7 @@ class S11MemoryBytes(NarratedScene):
                  set_docked(th, "policy"))
 
         # S11.1
-        self.say("Now memory.", FadeOut(VGroup(cpu, procs, tl, term0, w["slots"], w["times"], w["tag"], w["band"])),
+        self.say("The CPU isn't the only thing the OS virtualizes. Now memory.", FadeOut(VGroup(cpu, procs, tl, term0, w["slots"], w["times"], w["tag"], w["band"])),
                  late(0.3, th.note("physical memory")))
 
         # S11.2

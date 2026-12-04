@@ -30,7 +30,7 @@ def s20_world():
 def s20_trap_lines(a, handler):
     """The trap path and the return-from-trap line.  Anchored on a's fixed center (``get_bottom()``
     / ``get_right()`` drift with the character's bounding box), so S20 and S21's start agree."""
-    path = Line(a.get_center() + DOWN * 0.45, handler[0].get_left() + LEFT * 0.05).set_stroke(CPU_COLOR, 4)
+    path = Line(a.get_center() + np.array([0.3, -0.3, 0]), handler[0].get_left() + LEFT * 0.05).set_stroke(CPU_COLOR, 4)
     ret = Line(handler[0].get_top(), a.get_center() + np.array([0.31, -0.3, 0])).set_stroke(GOOD, 4)
     return path, ret
 
@@ -64,7 +64,7 @@ class S20SystemCall(NarratedScene):
         # S20.1
         self.say("Then came a realization: code that runs on behalf of the OS is special.",
                  FadeOut(VGroup(mf, shelf, cpu_job, operator)), era.move_marker("Atlas"),
-                 Succession(Wait(0.6), AnimationGroup(FadeIn(a, shift=UP * 0.2), FadeIn(disk, shift=UP * 0.2))))
+                 late(0.6, AnimationGroup(FadeIn(a, shift=UP * 0.2), FadeIn(disk, shift=UP * 0.2))))
 
         # S20.2 the grab
         arm_end = disk.top_point() + UP * 0.05
@@ -73,7 +73,7 @@ class S20SystemCall(NarratedScene):
         with self.narrate("If any program could read anywhere on the disk, privacy would be gone."):
             self.play(arm.animate.put_start_and_end_on(a.get_right() + LEFT * 0.1, arm_end), run_time=0.7)
             self.play(FadeIn(loot, scale=0.5), Flash(arm_end, color=BAD), run_time=0.5)
-            self.play(loot.animate.move_to(a.get_right() + RIGHT * 0.5 + UP * 0.2),
+            self.play(loot.animate.move_to(a.get_right() + RIGHT * 0.75 + UP * 0.65),   # label clear of the arm
                       arm.animate.put_start_and_end_on(a.get_right() + LEFT * 0.1, a.get_right() + RIGHT * 0.3),
                       run_time=0.8)
             self.wait(0.6)
@@ -87,7 +87,7 @@ class S20SystemCall(NarratedScene):
             self.bring_to_back(uk.user_zone, uk.kernel_zone)
             self.play(Create(uk.line), FadeIn(uk.user_zone), FadeIn(uk.kernel_zone),
                       FadeIn(uk.user_label), FadeIn(uk.kernel_label), run_time=1.2)
-            self.play(th.show("system call", hold=0.8))
+            self.play(th.note("system call"))
 
         # S20.4 procedure call
         fbox = RoundedRectangle(width=0.9, height=0.55, corner_radius=0.08).set_fill(CARD_FILL, 1).set_stroke(USER_COLOR, 2.5)
@@ -97,7 +97,7 @@ class S20SystemCall(NarratedScene):
         back = CurvedArrow(fbox.get_left() + DOWN * 0.1, a.get_right() + DOWN * 0.1, angle=-0.5, tip_length=0.15).set_color(USER_COLOR)
         pc_lab = Text("procedure call", font_size=18, color=USER_COLOR).next_to(fbox, DOWN, buff=0.15)
         self.say("It's not a normal procedure call.",
-                 FadeIn(VGroup(fbox, flab)), Succession(Create(go, run_time=0.5), Create(back, run_time=0.5)),
+                 FadeIn(VGroup(fbox, flab)), AnimationGroup(Create(go, run_time=0.5), Create(back, run_time=0.5), lag_ratio=1),
                  FadeIn(pc_lab), min_time=2.2)
 
         # S20.5 gauge
@@ -105,14 +105,15 @@ class S20SystemCall(NarratedScene):
                  FadeOut(VGroup(go, back)), FadeIn(gauge, shift=LEFT * 0.3))
 
         # S20.6 user mode: denied
-        arm2 = Line(a.get_bottom(), a.get_bottom()).set_stroke(A_COLOR, 6)
+        foot = a.get_center() + np.array([0.3, -0.3, 0])     # the body's lower right, clear of the "A" label
+        arm2 = Line(foot, foot).set_stroke(A_COLOR, 6)
         hit = np.array([a.get_bottom()[0] + 0.9, UK_Y + 0.02, 0])
         with self.narrate("Applications run in user mode, where the hardware restricts what they can do: no direct "
                           "disk I/O, no touching any memory they like."):
             self.play(th.note("user mode"))
-            self.play(arm2.animate.put_start_and_end_on(a.get_bottom(), hit), run_time=0.5)
+            self.play(arm2.animate.put_start_and_end_on(foot, hit), run_time=0.5)
             self.play(uk.flash_at(hit[0], BAD), Wiggle(a, scale_value=1.05, rotation_angle=0.06), run_time=0.6)
-            self.play(arm2.animate.put_start_and_end_on(a.get_bottom(), a.get_bottom() + DOWN * 0.01), run_time=0.4)
+            self.play(arm2.animate.put_start_and_end_on(foot, foot + DOWN * 0.01), run_time=0.4)
             self.remove(arm2)
 
         # S20.7 trap
@@ -134,7 +135,7 @@ class S20SystemCall(NarratedScene):
             self.play(gauge.set_level("kernel"), run_time=0.6)
             self.play(harm.animate.put_start_and_end_on(handler[0].get_right(), disk.top_point()), run_time=0.5)
             self.play(FadeIn(data, scale=0.5), run_time=0.3)
-            self.play(data.animate.move_to(handler[0].get_top() + UP * 0.3 + RIGHT * 0.6),
+            self.play(data.animate.move_to(handler[0].get_top() + UP * 0.45 + RIGHT * 0.6),
                       harm.animate.put_start_and_end_on(handler[0].get_right(), handler[0].get_right() + RIGHT * 0.01),
                       run_time=0.6)
             self.remove(harm)

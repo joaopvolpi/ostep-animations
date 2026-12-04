@@ -16,7 +16,7 @@ import os
 from contextlib import contextmanager
 
 import numpy as np
-from manim import AnimationGroup, Scene, VMobject, config
+from manim import AnimationGroup, FadeIn, FadeOut, Scene, VMobject, config
 
 from .style import apply_style
 
@@ -64,7 +64,7 @@ class NarratedScene(Scene):
             self.wait(d - t)
 
     def say_crux(self, card, *head_anims, sub_anims=(), dock=False, hold=0.8, prefix="The crux:",
-                 lead=None, **dock_kw):
+                 lead=None, veil=False, **dock_kw):
         """Show a ``CruxCard`` AND read it aloud: the crux is part of the narration, so it is
         captioned too.  The narrator says "The crux: <question>" while the frame, header and
         question write, then reads the subtitle (when the card has one) as it fades in.
@@ -77,7 +77,18 @@ class NarratedScene(Scene):
         sentence that carries it, with ``{q}`` where the card's question goes, e.g.
         ``lead="So here's the crux: {q}"`` or ``lead="Which brings us to the real problem: {q}"``
         (vary it from episode to episode and crux to crux).  The question itself is always read
-        verbatim, so it matches the card.  ``prefix`` is the old mechanical form, kept as the fallback."""
+        verbatim, so it matches the card.  ``prefix`` is the old mechanical form, kept as the fallback.
+
+        ``veil=True`` is for a crux written over a scene that must stay (the story goes back to it
+        right after): a scrim dims the scene under the card, and lifts as the card docks.  Without
+        ``dock`` the veil stays and is returned, for the caller to fade out with its own dock.
+        Otherwise clear the content before the crux, as usual."""
+        v = None
+        if veil:
+            from .props.core import SCRIM_Z, scrim
+            v = scrim()
+            card.set_z_index(SCRIM_Z + 1)
+            self.play(FadeIn(v), run_time=0.4)
         if lead:
             text = lead.format(q=card.question_str)
         else:
@@ -87,7 +98,9 @@ class NarratedScene(Scene):
             self.say(card.subtitle_str, card.write_sub(), *sub_anims)
         self.beat(hold)
         if dock:
-            self.play(card.dock(**dock_kw))
+            self.play(card.dock(**dock_kw), *([FadeOut(v)] if v is not None else []))
+            return None
+        return v
 
     @contextmanager
     def narrate(self, text, min_time=None, who=None):
@@ -141,9 +154,11 @@ class NarratedScene(Scene):
     def allow_overlap(self, a, b=None, why=""):
         """Declare a deliberate overlap between ``a`` and ``b`` (or ``a`` and anything when ``b``
         is None) so the layout check never reports it.  ``why`` documents the intent."""
+        # keep the mobjects too: the check re-reads their families, so parts rebuilt later (a
+        # character's label after change(), a relabelled band) stay covered
         fa = {id(x) for x in a.get_family()}
         fb = None if b is None else {id(x) for x in b.get_family()}
-        self._allowed_overlaps = getattr(self, "_allowed_overlaps", []) + [(fa, fb)]
+        self._allowed_overlaps = getattr(self, "_allowed_overlaps", []) + [(fa, fb, a, b)]
 
     def allow_bounce(self, character, why=""):
         """Declare a deliberate back-and-forth of ``character`` (a hop in and out, a shake) so the
@@ -243,17 +258,32 @@ class NarratedScene(Scene):
                     n, trend, ext = n + 1, -trend, v
             return n
         for m, seq in self.__dict__.pop("_host_tracks", {}).values():
-            if len(seq) < 3 or id(m) in getattr(self, "_allowed_bounces", ()):
+            if len(seq) < 3 or id(m) in getattr(self, "_allowed_bounces", ()) or id(m) in getattr(self, "_hopping", ()):
                 continue
             hs, xs = [s[0] for s in seq], [s[1] for s in seq]
             if reversals(hs, rel_tol * max(hs)) or reversals(xs, x_tol):
                 print(f"[bounce] t={self.time:.1f}s {type(m).__name__} size or position goes back and "
                       f"forth in one play (height {min(hs):.2f}..{max(hs):.2f}, x {min(xs):.2f}..{max(xs):.2f})")
 
+    @staticmethod
+    def _hop_ids(args):
+        """ids of everything a ``hop_to``, ``Indicate`` or ``Wiggle`` moves in this play: their squash,
+        pulse or shake is a deliberate back-and-forth of size, not a bounce."""
+        from manim import Indicate, Wiggle
+        from .props.core import HopTo
+        out, stack = set(), list(args)
+        while stack:
+            a = stack.pop()
+            if isinstance(a, (HopTo, Indicate, Wiggle)):
+                out |= {id(x) for x in a.mobject.get_family()}
+            stack.extend(getattr(a, "animations", []) or [])
+        return out
+
     def play(self, *args, **kwargs):
         if os.environ.get("OSTEP_CHECK"):
             self._check_ghosts(args)
             self._host_tracks = {}
+            self._hopping = self._hop_ids(args)
         super().play(*args, **kwargs)        # Scene.wait plays a Wait, so this covers holds too
         if os.environ.get("OSTEP_CHECK"):
             self._check_bounce()

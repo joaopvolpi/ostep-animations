@@ -32,7 +32,7 @@ class S07ThePeach(NarratedScene):
         peach = peach_on_table(Peach())
         self.say("Imagine we have a peach.",
                  prof.change("explaining"), Create(table, run_time=0.6),
-                 Succession(Wait(0.3), hop_to(peach.shift(UP * 3).set_opacity(1), peach_on_table(peach.copy()).get_bottom(),
+                 late(0.3, hop_to(peach.shift(UP * 3).set_opacity(1), peach_on_table(peach.copy()).get_bottom(),
                                               height=0.3, run_time=0.7)), min_time=1.8)
 
         # S07.3

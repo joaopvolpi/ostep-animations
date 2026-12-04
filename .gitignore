@@ -23,3 +23,6 @@ feedbacks/
 
 # Voice samples for casting (local only)
 voice_samples/
+
+# Audit ledger and reports (local)
+Ostep/Audit/

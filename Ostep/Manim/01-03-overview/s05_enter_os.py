@@ -58,7 +58,7 @@ class S05EnterOS(NarratedScene):
         sources = [procs[2], procs[0], procs[0], procs[1], procs[1], procs[2]]
         tangled = VGroup()
         for s_, t_ in zip(sources, targets):
-            ln = DashedLine(base_point(s_) + DOWN * 0.05, t_.get_top() + UP * 0.05, dash_length=0.1)
+            ln = DashedLine(base_point(s_) + DOWN * 0.32, t_.get_top() + UP * 0.05, dash_length=0.1)   # below the name label
             ln.set_stroke(s_.base_color, 2.5)
             tangled.add(ln)
         self.say("It lets programs share memory and talk to devices.",

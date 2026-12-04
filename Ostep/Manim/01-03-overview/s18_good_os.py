@@ -51,7 +51,7 @@ def extras_row():
     g = VGroup()
     for k, (ic, name) in enumerate(items):
         r = RoundedRectangle(width=1.4, height=1.0, corner_radius=0.15).set_fill(CARD_FILL, 1).set_stroke(DIM, 2)
-        r.move_to([(k - 1) * 1.7, -2.0, 0])
+        r.move_to([(k - 1) * 1.7, -1.65, 0])   # above the scroll's bottom rod
         ic.move_to(r.get_center() + UP * 0.12)
         t = Text(name, font_size=16, color=TEXT).move_to(r.get_bottom() + UP * 0.17)
         g.add(VGroup(r, ic, t))
@@ -66,12 +66,18 @@ def s18_end_extras(icons):
     angry = Process(color=BAD).scale(0.3).move_to(ps[1])
     ps.remove(ps[1])
     glow = VGroup(*[w_.copy().set_fill(opacity=0).set_stroke(CPU_COLOR, 6, opacity=0.6) for w_ in walls])
+    scroll, wl = wish_scroll()
+    return VGroup(angry, glow, scroll, wl)
+
+
+def wish_scroll():
+    """The translucent wish-list scroll (a backdrop behind the goals) and its title above the top rod."""
     scroll = scroll_icon(13.6, 4.3)
     scroll[0].set_fill(opacity=0.12)
     scroll[1].set_fill(opacity=0.5)
     scroll.move_to([0, -0.25, 0]).set_z_index(-2)
-    wl = Text("wish list", font_size=26, color=INTRO).move_to([0, 2.15, 0])
-    return VGroup(angry, glow, scroll, wl)
+    wl = Text("wish list", font_size=26, color=INTRO).move_to([0, 2.36, 0])
+    return scroll, wl
 
 
 class S18GoodOS(NarratedScene):
@@ -96,7 +102,7 @@ class S18GoodOS(NarratedScene):
 
         # S18.2
         self.say("First, abstractions that make the system easy to use. Abstraction is how we build anything "
-                 "big in computing.", th.show("abstraction", hold=1.0))
+                 "big in computing.", th.note("abstraction"))
 
         # S18.3 tower
         names = ["transistors", "logic gates", "assembly", "C", "programs"]
@@ -162,14 +168,11 @@ class S18GoodOS(NarratedScene):
 
         # S18.11 extras + wish list
         ex = extras_row()
-        scroll = scroll_icon(13.6, 4.3)
-        scroll[0].set_fill(opacity=0.12)
-        scroll[1].set_fill(opacity=0.5)
-        scroll.move_to([0, -0.25, 0]).set_z_index(-2)
-        wl = Text("wish list", font_size=26, color=INTRO).move_to([0, 2.15, 0])
+        scroll, wl = wish_scroll()
+        self.allow_overlap(scroll, None, "translucent backdrop behind the wish list and the hosts")
         self.say("Add energy efficiency, security and mobility, and you have a long wish list.",
                  LaggedStart(*[FadeIn(e, shift=UP * 0.2) for e in ex], lag_ratio=0.3, run_time=1.2),
-                 Succession(Wait(1.6), AnimationGroup(GrowFromEdge(scroll, UP), FadeIn(wl), run_time=0.9)))
+                 late(1.6, AnimationGroup(GrowFromEdge(scroll, UP), FadeIn(wl), run_time=0.9)))
         self.beat(0.6)
 
 

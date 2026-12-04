@@ -97,6 +97,8 @@ class S17SyscallsCrash(NarratedScene):
         world = VGroup(band, w["band_lab"], door, w["fsb"], w["fs_lab"], w["blocks"], w["ledger"], w["drv"],
                        w["cable"], w["dblocks"])
 
+        self.allow_overlap(door, band, "the syscall door sits on the band's top edge by design")
+
         # S17.1
         bars = [line_bar(code, i, PERS, 0.3) for i in range(3)]
 
@@ -154,6 +156,7 @@ class S17SyscallsCrash(NarratedScene):
             self.play(FadeIn(half_r, run_time=0.3))
             # a blue-screen-of-death style crash screen, then back to the scene
             bsod = Rectangle(width=16, height=10).set_fill("#1F5FBF", 1).set_stroke(width=0)
+            bsod.is_scrim = True     # opaque full-frame screen: what's under it is hidden, not overlapped
             sad = Text(":(", font=MONO_FONT, font_size=120, color="#FFFFFF", weight=BOLD)
             msg = VGroup(*[Text(t, font=MONO_FONT, font_size=26, color="#FFFFFF") for t in (
                 "Your computer ran into a problem", "while writing to the disk.",
@@ -179,7 +182,7 @@ class S17SyscallsCrash(NarratedScene):
 
         # S17.6 crux
         crux = CruxCard(S17_CRUX_Q, S17_CRUX_SUB, accent=PERS).move_to([0, 0.5, 0])
-        self.say_crux(crux, dock=True, run_time=0.9)
+        self.say_crux(crux, dock=True, veil=True, lead="Here's what the third part of the series has to figure out: {q}", run_time=0.9)
 
         # S17.7
         self.say("So what happens to my file if it crashes halfway?",

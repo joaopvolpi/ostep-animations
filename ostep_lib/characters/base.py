@@ -209,7 +209,14 @@ def upright(m):
 # Generic multi-part morph animation
 # --------------------------------------------------------------------------
 class _Morph(Animation):
-    """Interpolates several (mobject, start, end, t0, t1) tracks."""
+    """Interpolates several (mobject, start, end, t0, t1) tracks.
+
+    ``lazy`` (default) builds the tracks on the first frame that moves (see ``begin``).  An
+    entrance whose start state differs from what is on screen (a bubble growing from its tip)
+    sets ``lazy = False``: its tracks are built at ``begin`` and frame 0 shows the start state,
+    otherwise the finished mobject would flash for one frame before the animation starts."""
+
+    lazy = True
 
     def _setup(self):  # pragma: no cover - overridden
         return []
@@ -219,7 +226,7 @@ class _Morph(Animation):
         # AnimationGroup begins every member at t=0, so with late() or a lag the character
         # may already have glided elsewhere (e.g. to its corner) by the time this starts.
         # Building at begin() would morph it back to where it stood at t=0.
-        self._pairs = None
+        self._pairs = None if self.lazy else self._setup()
         if self.suspend_mobject_updating:
             self.mobject.suspend_updating()
 

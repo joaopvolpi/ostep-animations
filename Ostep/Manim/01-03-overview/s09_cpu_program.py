@@ -22,7 +22,7 @@ class S09CpuProgram(NarratedScene):
         # S09.1
         self.say("Here's a tiny program called cpu.",
                  FadeOut(VGroup(split, left, cpu, procs)),
-                 Succession(Wait(0.4), AnimationGroup(FadeIn(code.background), Write(code.code_lines),
+                 late(0.4, AnimationGroup(FadeIn(code.background), Write(code.code_lines),
                                                       FadeIn(title), run_time=1.4)), min_time=3.2)
 
         # S09.2 highlight bar loops

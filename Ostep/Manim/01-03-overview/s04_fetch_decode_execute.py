@@ -29,7 +29,7 @@ class S04FetchDecodeExecute(NarratedScene):
         # S04.1
         self.say("Let's start at the bottom. What happens when a program runs?",
                  FadeOut(VGroup(strip, lines, glow)), *mode_anims(stu, prof, "corner"),
-                 Succession(Wait(0.6), AnimationGroup(FadeIn(bdg), Create(cpu), Create(mem), run_time=1.4)))
+                 late(0.6, AnimationGroup(FadeIn(bdg), Create(cpu), Create(mem), run_time=1.4)))
         self.play(FadeIn(ring), cpu.label.animate.set_opacity(0.0), run_time=0.6)
 
         # S04.2 fetch
@@ -113,6 +113,7 @@ class S04FetchDecodeExecute(NarratedScene):
         neat = fde_ring(ORIGIN, w=0.75, gap=0.18, font_size=14)
         ring_lit(neat, 0)
         neat.scale_to_fit_width(1.6).move_to(curtain)
+        self.allow_overlap(VGroup(curtain, neat), cpu, "the curtain drops over the chip: that's the point")
         cap = Text("the appearance: one at a time, in order", font_size=20, color=INTRO)
         cap.next_to(cpu, UP, buff=0.35)
         with self.narrate("Modern processors play some wild tricks under the hood to go faster, but they keep up "
@@ -139,10 +140,11 @@ class S04FetchDecodeExecute(NarratedScene):
         for p in (p2, p3):
             for c in p.cells:
                 c.set_stroke(DIM)
-        aims = VGroup(*[DashedLine(p.get_left(), cpu.get_right() + RIGHT * 0.1, dash_length=0.12)
-                        .add_tip(tip_length=0.18).set_color(DIM) for p in (p2, p3)])
+        # they queue at the machine's edge: a line to the CPU itself would cross the memory's text
+        aims = VGroup(*[DashedLine(p.get_left(), mem.get_right() + RIGHT * 0.2 + UP * dy, dash_length=0.12)
+                        .add_tip(tip_length=0.18).set_color(DIM) for p, dy in ((p2, 0.5), (p3, -0.5))])
         aims.set_z_index(-1)
         self.say("It is. Until you want to run more than one of them.",
                  prof.change("thinking"), FadeIn(p2, shift=LEFT * 0.6), FadeIn(p3, shift=LEFT * 0.6),
-                 Succession(Wait(0.6), Create(aims, run_time=0.8)))
+                 late(0.6, Create(aims, run_time=0.8)))
         self.beat(0.8)

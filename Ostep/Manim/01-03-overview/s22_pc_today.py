@@ -95,8 +95,8 @@ class S22PcToday(NarratedScene):
         phone = phone_icon(1.0).move_to([4.8, 0.3, 0])
         linux = Text("Linux", font_size=20, color=TEXT).next_to(VGroup(rack, phone), DOWN, buff=0.15)
         self.say("Linux, started by Linus Torvalds, runs most of the internet and Android.",
-                 FadeIn(rack, shift=UP * 0.2), Succession(Wait(0.4), FadeIn(phone, shift=UP * 0.2)),
-                 Succession(Wait(0.8), FadeIn(linux)))
+                 FadeIn(rack, shift=UP * 0.2), late(0.4, FadeIn(phone, shift=UP * 0.2)),
+                 late(0.8, FadeIn(linux)))
 
         # S22.7 phone ~ minicomputer, != early PC
         mini2 = minicomputer_icon(1.1, 1.4).move_to([-0.9, 0.35, 0])

@@ -59,6 +59,8 @@ and `ostep_lib/props/p04_preview.py` with `P04PropSheet` / `P04IconSheet` (04).
   always read aloud: `self.say_crux(card, *extra_anims, sub_anims=(), dock=False, hold=0.8, **dock_kwargs)` on a `NarratedScene`
   narrates "The crux: <question>" while the card writes, reads the subtitle as it fades in, then optionally docks. It speaks exactly
   the card's text. A crux that only appears as a strip swap: `self.say("The crux: <q>", ReplacementTransform(old, new))`.
+  `veil=True` puts a scrim under the card (for a crux over a scene the story returns to); it lifts as the card docks, or is
+  returned for the caller to fade when `dock=False`. `allow_overlap` re-reads its mobjects' families at check time.
 - Hosts: `host_pair(mode, stu_expr, prof_expr)` and `host_mode_anims(stu, prof, mode, run_time)` with `STU_CORNER`, `PROF_CORNER`,
   `STU_DIALOGUE`, `PROF_DIALOGUE`, `HOST_SCALE` (corner = 0.75 at (±5.8, −2.8); dialogue = 1.0 at (±2.6, −1.2)).
   **A character's `get_center()` / `move_to` / `scale` use a fixed design anchor** (the default-expression body center in its design frame),

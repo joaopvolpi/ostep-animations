@@ -102,16 +102,17 @@ class S21MultiprogrammingUnix(NarratedScene):
         spark = Flash(np.array([(L_XS[1] + L_XS[2]) / 2, L_BASE_Y + 0.4, 0]), color=CONC, line_length=0.15,
                       flash_radius=0.15, num_lines=8)
         self.say("That made memory protection and concurrency critical.",
-                 FadeIn(mems), Succession(Wait(0.4), FadeIn(walls)), Succession(Wait(1.0), spark),
+                 FadeIn(mems), late(0.4, FadeIn(walls)), late(1.0, spark),
                  late(0.8, th.note("memory protection")))
 
         # S21.4 UNIX
         unix, sub, pipeline = s21_right()
         self.say("This era also gave us UNIX, from Ken Thompson and Dennis Ritchie at Bell Labs.",
-                 Write(unix, run_time=1.0), Succession(Wait(0.8), FadeIn(sub)))
+                 Write(unix, run_time=1.0), late(0.8, FadeIn(sub)))
 
         # S21.5 pipes
         grep, pipe, wc = pipeline
+        self.allow_overlap(pipe, None, "the pipe glyph is a box drawn around its own '|'")
         dashes = VGroup(*[Line(LEFT * 0.08, RIGHT * 0.08).set_stroke(TEXT, 3) for _ in range(4)])
         out = Text("3", font=MONO_FONT, font_size=28, color=GOOD, weight=BOLD).next_to(wc, RIGHT, buff=0.3)
         with self.narrate("It was simple and powerful, built from small programs chained with pipes,"):

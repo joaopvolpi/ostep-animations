@@ -94,6 +94,8 @@ class S08SnatchThePeach(NarratedScene):
             r_eaters.add(e)
         r_peach = Peach().scale(0.6).move_to(R_CPU)
         world = VGroup(table, peach, phys, eaters, vps, vtags)
+        for e in [*eaters, *r_eaters]:   # the eaters morph into the smaller right-side eaters (shapes differ mid-morph)
+            self.allow_bounce(e, "morphs into a smaller eater")
         with self.narrate("And so we create the illusion of many virtual peaches: one for each person!"):
             self.play(*mode_anims(stu, prof, "corner", run_time=1.0),
                       FadeOut(VGroup(table, phys, vps, vtags)),
@@ -105,6 +107,7 @@ class S08SnatchThePeach(NarratedScene):
 
         # S08.7 campaign poster
         poster = poster_frame(width=5.6).move_to([-3.6, -0.2, 0])
+        self.allow_overlap(poster, None, "the campaign poster pops over the scene for the gag")
         with self.narrate("Sounds like a bad campaign slogan."):
             self.play(stu.change("bored"), FadeIn(poster, scale=1.2), run_time=0.6)
             self.wait(1.2)
