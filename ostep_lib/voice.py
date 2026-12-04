@@ -25,12 +25,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / ".cache" / "voice"
 TAIL = 0.25          # breath after each line, seconds
+TURN_GAP = 0.4       # extra pause before a line when the speaker changes (a natural hand-over)
 
 # speaker -> backend -> (voice, speed)
 CAST = {
     "Narrator":  {"kokoro": ("am_michael", 1.0)},
     "Professor": {"kokoro": ("bm_george", 1.0)},
-    "Student":   {"kokoro": ("af_heart", 1.05)},
+    "Student":   {"kokoro": ("am_eric", 1.05)},
     "Computer":  {"kokoro": ("am_echo", 0.95)},
 }
 DEFAULT_SPEAKER = "Narrator"

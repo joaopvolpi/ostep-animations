@@ -122,6 +122,11 @@ class NarratedScene(Scene):
         elif not found:
             print(f"[voice] not in the script, read by {spk}: {str(text)[:60]!r}")
         wav, secs = voice.line_audio(text, spk, mood)
+        # a different speaker takes a beat before answering; the wait moves the visuals too,
+        # so the line's animations still start with its voice
+        prev, self._last_speaker = getattr(self, "_last_speaker", None), spk
+        if prev is not None and prev != spk:
+            self.wait(voice.TURN_GAP)
         self.add_sound(str(wav))
         log = os.environ.get("OSTEP_VOICE_LOG")
         if log:
